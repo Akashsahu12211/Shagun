@@ -1,0 +1,111 @@
+package com.shagun.event;
+
+import com.shagun.common.ApiException;
+import com.shagun.config.AppProperties;
+import com.shagun.event.EventDtos.EventRequest;
+import com.shagun.event.EventDtos.EventResponse;
+import com.shagun.event.EventDtos.ShareResponse;
+import com.shagun.gift.GiftRepository;
+import com.shagun.user.User;
+import com.shagun.user.UserRepository;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class EventService {
+    private final EventRepository events;
+    private final UserRepository users;
+    private final GiftRepository gifts;
+    private final AppProperties props;
+
+    public EventService(EventRepository events, UserRepository users, GiftRepository gifts, AppProperties props) {
+        this.events = events;
+        this.users = users;
+        this.gifts = gifts;
+        this.props = props;
+    }
+
+    @Transactional
+    public EventResponse create(long hostId, EventRequest req) {
+        User host = users.findById(hostId).orElseThrow(() -> ApiException.unauthorized("Account not found"));
+        Event e = new Event(host, EventCodeGenerator.generate(req.title(), events::existsByCode));
+        apply(e, req);
+        return EventResponse.from(events.save(e), 0);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EventResponse> mine(long hostId) {
+        return events.findByHostIdOrderByCreatedAtDesc(hostId).stream()
+                .map(e -> EventResponse.from(e, gifts.countByEventId(e.getId())))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public EventResponse get(long hostId, long eventId) {
+        Event e = requireHostEvent(hostId, eventId);
+        return EventResponse.from(e, gifts.countByEventId(eventId));
+    }
+
+    @Transactional
+    public EventResponse update(long hostId, long eventId, EventRequest req) {
+        Event e = requireHostEvent(hostId, eventId);
+        apply(e, req);
+        return EventResponse.from(e, gifts.countByEventId(eventId));
+    }
+
+    @Transactional
+    public EventResponse publish(long hostId, long eventId) {
+        Event e = requireHostEvent(hostId, eventId);
+        long count = gifts.countByEventId(eventId);
+        if (count == 0) {
+            throw ApiException.badRequest("NO_GIFTS", "Add at least one gift before sharing your registry");
+        }
+        e.setStatus(EventStatus.PUBLISHED);
+        return EventResponse.from(e, count);
+    }
+
+    @Transactional(readOnly = true)
+    public ShareResponse share(long hostId, long eventId) {
+        Event e = requireHostEvent(hostId, eventId);
+        String link = props.share().baseUrl() + "/r/" + e.getCode();
+        String text = "🎁 You're invited to " + e.getTitle() + "!\n"
+                + "Pick a gift from our Shagun registry so nothing gets repeated.\n\n"
+                + "Registry code: " + e.getCode() + "\n"
+                + "Open the Shagun app → Join a registry → enter the code.\n" + link;
+        return new ShareResponse(e.getCode(), link, "shagun://r/" + e.getCode(), text);
+    }
+
+    /** Must be called inside a transaction. Ownership check used by every host-only operation. */
+    public Event requireHostEvent(long hostId, long eventId) {
+        Event e = events.findById(eventId).orElseThrow(() -> ApiException.notFound("Event not found"));
+        if (!e.isHost(hostId)) {
+            throw ApiException.forbidden("This event belongs to someone else");
+        }
+        return e;
+    }
+
+    /** Guest view access rule: host always; others only for published, link-shared registries. */
+    public Event requireViewable(String code, long viewerId) {
+        Event e = events.findByCode(code).orElseThrow(() -> ApiException.notFound("Registry not found"));
+        if (!e.isHost(viewerId) && !e.isSharedWithGuests()) {
+            throw ApiException.notFound("Registry not found");
+        }
+        return e;
+    }
+
+    public void assertViewable(Event e, long viewerId) {
+        if (!e.isHost(viewerId) && !e.isSharedWithGuests()) {
+            throw ApiException.notFound("Registry not found");
+        }
+    }
+
+    private void apply(Event e, EventRequest r) {
+        e.setOccasion(r.occasion());
+        e.setTitle(r.title().trim());
+        e.setEventDate(r.eventDate());
+        e.setCity(r.city().trim());
+        e.setMessage(r.message() == null || r.message().isBlank() ? null : r.message().trim());
+        e.setVisibility(r.visibility() == null ? Visibility.ANYONE_WITH_LINK : r.visibility());
+    }
+}

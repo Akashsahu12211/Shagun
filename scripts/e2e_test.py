@@ -1,0 +1,361 @@
+#!/usr/bin/env python3
+"""Shagun end-to-end API tests (python3 standard library only).
+
+Usage:  python3 scripts/e2e_test.py [BASE_URL]      default http://localhost:8080/api/v1
+Needs the backend running with the dev profile (OTP is always 123456).
+Exit code 0 = all passed, 1 = at least one failure. Writes test-results/e2e_results.json.
+"""
+import json
+import os
+import random
+import sys
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import date, timedelta
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080/api/v1"
+ROOT = BASE.split("/api/v1")[0]
+OTP = "123456"
+results = []
+
+
+def call(method, path, body=None, token=None, base=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request((base or BASE) + path, data=data, method=method)
+    req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read().decode()
+            return r.status, (json.loads(raw) if raw else None)
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode()
+        try:
+            return e.code, json.loads(raw)
+        except ValueError:
+            return e.code, raw
+
+
+def check(name, cond, detail=""):
+    ok = bool(cond)
+    results.append({"test": name, "passed": ok, "detail": "" if ok else str(detail)})
+    print(("PASS  " if ok else "FAIL  ") + name + ("" if ok else "   -> " + str(detail)[:300]))
+
+
+def mobile():
+    return random.choice("6789") + "".join(random.choice("0123456789") for _ in range(9))
+
+
+def login(name=None):
+    m = mobile()
+    s, _ = call("POST", "/auth/otp/request", {"mobile": m})
+    assert s == 204, "otp request failed: %s" % s
+    s, body = call("POST", "/auth/otp/verify", {"mobile": m, "otp": OTP})
+    assert s == 200, "otp verify failed: %s %s" % (s, body)
+    u = {"mobile": m, "token": body["accessToken"], "refresh": body["refreshToken"], "id": body["user"]["id"],
+         "complete": body["user"]["profileComplete"]}
+    if name:
+        s, _ = call("PUT", "/me", {"name": name}, u["token"])
+        assert s == 200
+    return u
+
+
+def gift(title, price, qty=1, group=True, cat="HOME", prio="HIGH", note=None):
+    return {"title": title, "category": cat, "priority": prio, "priceInr": price, "quantity": qty,
+            "allowContributions": group, "hostNote": note, "emoji": "🎁"}
+
+
+def by_title(gifts, title):
+    return next(g for g in gifts if g["title"] == title)
+
+
+def main():
+    future = (date.today() + timedelta(days=30)).isoformat()
+    past = (date.today() - timedelta(days=1)).isoformat()
+
+    # ------------------------------------------------------------------ platform / security basics
+    s, b = call("GET", "/actuator/health", base=ROOT)
+    check("health endpoint is UP", s == 200 and b and b.get("status") == "UP", (s, b))
+    s, _ = call("GET", "/me")
+    check("protected endpoint without token -> 401", s == 401, s)
+    s, _ = call("GET", "/me", token="garbage.token.value")
+    check("invalid JWT -> 401", s == 401, s)
+
+    # ------------------------------------------------------------------ OTP / auth
+    s, b = call("POST", "/auth/otp/request", {"mobile": "12345"})
+    check("invalid mobile number -> 400 INVALID_MOBILE", s == 400 and b.get("code") == "INVALID_MOBILE", (s, b))
+    s, b = call("POST", "/auth/otp/request", {"mobile": "5876543210"})
+    check("mobile starting with 5 rejected", s == 400, (s, b))
+    s, b = call("POST", "/auth/otp/request", {})
+    check("missing mobile -> 400 validation", s == 400 and b.get("code") == "VALIDATION_FAILED", (s, b))
+
+    m = mobile()
+    call("POST", "/auth/otp/request", {"mobile": m})
+    s, b = call("POST", "/auth/otp/verify", {"mobile": m, "otp": "000000"})
+    check("wrong OTP -> 400 OTP_INVALID", s == 400 and b.get("code") == "OTP_INVALID", (s, b))
+    s, b = call("POST", "/auth/otp/verify", {"mobile": m, "otp": "12"})
+    check("OTP not 6 digits -> 400", s == 400, (s, b))
+    s, b = call("POST", "/auth/otp/verify", {"mobile": m, "otp": OTP})
+    check("correct OTP logs in and creates account", s == 200 and b["user"]["profileComplete"] is False and b["accessToken"], (s, b))
+    s, b2 = call("POST", "/auth/otp/verify", {"mobile": m, "otp": OTP})
+    check("OTP cannot be reused", s == 400, (s, b2))
+
+    m = mobile()
+    call("POST", "/auth/otp/request", {"mobile": m})
+    codes = [call("POST", "/auth/otp/verify", {"mobile": m, "otp": "999999"})[0] for _ in range(5)]
+    s, _ = call("POST", "/auth/otp/verify", {"mobile": m, "otp": OTP})
+    check("5 wrong attempts burn the OTP (even the right code -> 429)", codes == [400] * 5 and s == 429, (codes, s))
+
+    m = mobile()
+    codes = [call("POST", "/auth/otp/request", {"mobile": m})[0] for _ in range(8)]
+    check("OTP request rate limit (7th request -> 429)", codes[:6] == [204] * 6 and codes[6] == 429, codes)
+
+    t = login()
+    s, nb = call("POST", "/auth/refresh", {"refreshToken": t["refresh"]})
+    check("refresh token rotates", s == 200 and nb["refreshToken"] != t["refresh"], (s, nb))
+    s, _ = call("POST", "/auth/refresh", {"refreshToken": t["refresh"]})
+    check("re-using an old refresh token -> 401", s == 401, s)
+    s, _ = call("POST", "/auth/refresh", {"refreshToken": nb["refreshToken"]})
+    check("token reuse revokes the whole session family", s == 401, s)
+    t2 = login()
+    s, _ = call("POST", "/auth/logout", {"refreshToken": t2["refresh"]})
+    s2, _ = call("POST", "/auth/refresh", {"refreshToken": t2["refresh"]})
+    check("logout revokes refresh token", s == 204 and s2 == 401, (s, s2))
+
+    # ------------------------------------------------------------------ profile
+    host = login()
+    s, b = call("PUT", "/me", {"name": "R"}, host["token"])
+    check("name shorter than 2 chars -> 400", s == 400, (s, b))
+    s, b = call("PUT", "/me", {"name": "Rahul Sharma"}, host["token"])
+    check("update name -> profileComplete", s == 200 and b["profileComplete"] is True, (s, b))
+    s, b = call("GET", "/me", token=host["token"])
+    check("GET /me returns the profile", s == 200 and b["name"] == "Rahul Sharma" and b["mobile"].startswith("+91"), (s, b))
+
+    # ------------------------------------------------------------------ catalog & link preview
+    s, b = call("GET", "/catalog", token=host["token"])
+    check("catalog has the seeded products", s == 200 and len(b) >= 25, (s, len(b) if isinstance(b, list) else b))
+    s, b = call("GET", "/catalog?category=KITCHEN", token=host["token"])
+    check("catalog filter by category", s == 200 and b and all(i["category"] == "KITCHEN" for i in b), (s, b))
+    s, b = call("GET", "/catalog?q=fridge", token=host["token"])
+    s2, b2 = call("GET", "/catalog?q=refrigerator", token=host["token"])
+    check("catalog search by name", s2 == 200 and len(b2) == 1, (s2, b2))
+    s, b = call("GET", "/link-preview?url=" + urllib.parse.quote("http://127.0.0.1:8080/"), token=host["token"])
+    check("link preview blocks localhost (SSRF) -> 400", s == 400, (s, b))
+    s, b = call("GET", "/link-preview?url=" + urllib.parse.quote("ftp://example.com/x"), token=host["token"])
+    check("link preview rejects non-http schemes -> 400", s == 400, (s, b))
+
+    # ------------------------------------------------------------------ event lifecycle (host)
+    ev = {"occasion": "WEDDING", "title": "Rahul & Priya's Wedding", "eventDate": future, "city": "New Delhi",
+          "message": "Your presence is the greatest gift!", "visibility": "ANYONE_WITH_LINK"}
+    s, b = call("POST", "/events", dict(ev, eventDate=past), host["token"])
+    check("event in the past -> 400", s == 400, (s, b))
+    s, b = call("POST", "/events", {"occasion": "WEDDING"}, host["token"])
+    check("event with missing fields -> 400 with fieldErrors", s == 400 and b.get("fieldErrors"), (s, b))
+    s, event = call("POST", "/events", ev, host["token"])
+    check("create event -> 201 DRAFT with share code", s == 201 and event["status"] == "DRAFT" and event["code"].startswith("rahul-priya-s-wedding-"), (s, event))
+    eid, code = event["id"], event["code"]
+
+    s, b = call("POST", f"/events/{eid}/publish", token=host["token"])
+    check("publish without gifts -> 400 NO_GIFTS", s == 400 and b.get("code") == "NO_GIFTS", (s, b))
+
+    s, b = call("POST", f"/events/{eid}/gifts", {"gifts": []}, host["token"])
+    check("empty gift list -> 400", s == 400, (s, b))
+    s, b = call("POST", f"/events/{eid}/gifts", {"gifts": [gift("Bad", 0)]}, host["token"])
+    check("gift price 0 -> 400", s == 400, (s, b))
+    s, b = call("POST", f"/events/{eid}/gifts", {"gifts": [dict(gift("Bad", 100), productUrl="javascript:alert(1)")]}, host["token"])
+    check("gift product link must be http(s) -> 400", s == 400, (s, b))
+
+    gifts_payload = [gift("Refrigerator", 35000, note="A fridge for our new home"),
+                     gift("Air Fryer", 5000, qty=2, prio="MEDIUM"),
+                     gift("Dinner Set", 4000, prio="LOW")]
+    s, gl = call("POST", f"/events/{eid}/gifts", {"gifts": gifts_payload}, host["token"])
+    check("add 3 gifts in bulk -> 201", s == 201 and len(gl) == 3, (s, gl))
+    check("gifts sorted by priority (HIGH first)", gl[0]["title"] == "Refrigerator" and gl[-1]["title"] == "Dinner Set", [g["title"] for g in gl])
+    check("group gifting disabled automatically when quantity > 1", by_title(gl, "Air Fryer")["allowContributions"] is False, gl)
+    A, B, C = by_title(gl, "Refrigerator"), by_title(gl, "Air Fryer"), by_title(gl, "Dinner Set")
+
+    stranger = login("Not The Host")
+    s, _ = call("GET", f"/events/{eid}", token=stranger["token"])
+    check("other user cannot read host event -> 403", s == 403, s)
+    s, _ = call("POST", f"/events/{eid}/gifts", {"gifts": [gift("Hack", 100)]}, stranger["token"])
+    check("other user cannot add gifts -> 403", s == 403, s)
+    s, _ = call("GET", f"/events/{eid}/dashboard", token=stranger["token"])
+    check("other user cannot open dashboard -> 403", s == 403, s)
+
+    g1, g2, g3 = login("Priya Sharma"), login("Rohan Mehta"), login("Neha Gupta")
+    s, _ = call("GET", f"/registries/{code}", token=g1["token"])
+    check("draft registry is hidden from guests -> 404", s == 404, s)
+    s, _ = call("POST", f"/gifts/{A['id']}/reservations", {}, g1["token"])
+    check("cannot reserve a gift of an unpublished registry -> 404", s == 404, s)
+
+    s, pub = call("POST", f"/events/{eid}/publish", token=host["token"])
+    check("publish registry", s == 200 and pub["status"] == "PUBLISHED", (s, pub))
+    s, sh = call("GET", f"/events/{eid}/share", token=host["token"])
+    check("share info has code, link, QR data and WhatsApp text", s == 200 and sh["code"] == code and sh["qrData"] == "shagun://r/" + code and code in sh["message"], (s, sh))
+
+    # ------------------------------------------------------------------ guest: open registry
+    s, reg = call("GET", f"/registries/{code}", token=g1["token"])
+    if s != 200 or not isinstance(reg, dict) or "gifts" not in reg:
+        check("guest opens published registry", False, (s, reg))
+        return finish("stopped early: guest cannot open the registry")
+    check("guest opens published registry", s == 200 and reg["title"] == ev["title"] and reg["host"] is False and len(reg["gifts"]) == 3, (s, reg))
+    check("all gifts start AVAILABLE", all(g["status"] == "AVAILABLE" for g in reg["gifts"]), reg["gifts"])
+    s, _ = call("GET", f"/registries/{code.upper()}", token=g2["token"])
+    check("registry code is case-insensitive", s == 200, s)
+    call("GET", f"/registries/{code}", token=g3["token"])
+    call("GET", f"/registries/{code}", token=g1["token"])  # repeat visit must not double count
+    s, _ = call("GET", f"/registries/does-not-exist", token=g1["token"])
+    check("unknown registry code -> 404", s == 404, s)
+    s, hv = call("GET", f"/registries/{code}", token=host["token"])
+    check("host can preview own registry (host=true)", s == 200 and hv["host"] is True, (s, hv))
+
+    # ------------------------------------------------------------------ reserve rules
+    nameless = login()
+    s, b = call("POST", f"/gifts/{A['id']}/reservations", {}, nameless["token"])
+    check("reserve without a profile name -> 400 PROFILE_INCOMPLETE", s == 400 and b.get("code") == "PROFILE_INCOMPLETE", (s, b))
+    s, b = call("POST", f"/gifts/{A['id']}/reservations", {"message": "x" * 301}, g1["token"])
+    check("reservation message > 300 chars -> 400", s == 400, (s, b))
+    s, b = call("POST", f"/gifts/{A['id']}/reservations", {"message": "I'll bring it on the wedding day"}, g1["token"])
+    check("guest reserves a gift", s == 200 and b["status"] == "RESERVED" and b["reservedByMe"] is True, (s, b))
+    s, b = call("POST", f"/gifts/{A['id']}/reservations", {}, g1["token"])
+    check("same guest reserving again -> 409", s == 409, (s, b))
+    s, b = call("POST", f"/gifts/{A['id']}/reservations", {}, g2["token"])
+    check("second guest cannot take an already reserved gift -> 409 (no duplicates)", s == 409, (s, b))
+    s, b = call("POST", f"/gifts/{A['id']}/contributions", {"amountInr": 1000}, g2["token"])
+    check("cannot pledge towards a reserved gift -> 409", s == 409, (s, b))
+    s, b = call("GET", f"/registries/{code}/gifts/{A['id']}", token=g2["token"])
+    check("other guests see 'RESERVED' but not who reserved", s == 200 and b["status"] == "RESERVED" and b["reservedByMe"] is False, (s, b))
+    s, b = call("DELETE", f"/gifts/{A['id']}/reservations", token=g2["token"])
+    check("cannot cancel somebody else's reservation -> 404", s == 404, (s, b))
+    s, b = call("DELETE", f"/gifts/{A['id']}/reservations", token=g1["token"])
+    check("guest cancels own reservation -> gift AVAILABLE again", s == 200 and b["status"] == "AVAILABLE", (s, b))
+    s, b = call("POST", f"/gifts/{A['id']}/reservations", {"message": "Mine now"}, g2["token"])
+    check("freed gift can be reserved by someone else", s == 200 and b["reservedByMe"] is True, (s, b))
+    s, b = call("POST", f"/gifts/{A['id']}/reservations", {}, host["token"])
+    check("host cannot reserve own gift -> 403", s == 403, (s, b))
+
+    # quantity 2 gift
+    s1, _ = call("POST", f"/gifts/{B['id']}/reservations", {"message": "Two for you"}, g1["token"])
+    s2, _ = call("POST", f"/gifts/{B['id']}/reservations", {}, g2["token"])
+    s3, b3 = call("POST", f"/gifts/{B['id']}/reservations", {}, g3["token"])
+    check("quantity-2 gift allows exactly 2 reservations", (s1, s2, s3) == (200, 200, 409), (s1, s2, s3, b3))
+    s, b = call("POST", f"/gifts/{B['id']}/contributions", {"amountInr": 500}, g3["token"])
+    check("group gifting not allowed for quantity > 1 -> 400", s == 400, (s, b))
+
+    # ------------------------------------------------------------------ group gifting (pledges)
+    s, b = call("POST", f"/gifts/{C['id']}/contributions", {"amountInr": 0}, g1["token"])
+    check("pledge of 0 -> 400", s == 400, (s, b))
+    s, b = call("POST", f"/gifts/{C['id']}/contributions", {"amountInr": 50}, g1["token"])
+    check("pledge below minimum Rs.100 -> 400 AMOUNT_TOO_LOW", s == 400 and b.get("code") == "AMOUNT_TOO_LOW", (s, b))
+    s, b = call("POST", f"/gifts/{C['id']}/contributions", {"amountInr": 1000, "message": "Congratulations!"}, g1["token"])
+    check("first pledge -> FUNDING 25%", s == 200 and b["status"] == "FUNDING" and b["fundedPercent"] == 25 and b["pledgedInr"] == 1000 and b["myPledgeInr"] == 1000, (s, b))
+    s, b = call("POST", f"/gifts/{C['id']}/contributions", {"amountInr": 500}, g1["token"])
+    check("same guest pledging twice -> 409", s == 409, (s, b))
+    s, b = call("POST", f"/gifts/{C['id']}/reservations", {}, g2["token"])
+    check("cannot reserve a gift that people are funding -> 409", s == 409, (s, b))
+    s, b = call("POST", f"/gifts/{C['id']}/contributions", {"amountInr": 3001}, g2["token"])
+    check("pledge above the remaining amount -> 400 AMOUNT_TOO_HIGH", s == 400 and b.get("code") == "AMOUNT_TOO_HIGH", (s, b))
+    s, b = call("POST", f"/gifts/{C['id']}/contributions", {"amountInr": 3000}, g2["token"])
+    check("remaining amount pledged -> FUNDED 100%", s == 200 and b["status"] == "FUNDED" and b["fundedPercent"] == 100 and b["contributorCount"] == 2, (s, b))
+    s, b = call("POST", f"/gifts/{C['id']}/contributions", {"amountInr": 100}, g3["token"])
+    check("pledge to a fully funded gift -> 409", s == 409, (s, b))
+    s, b = call("DELETE", f"/gifts/{C['id']}/contributions", token=g2["token"])
+    check("withdraw pledge -> FUNDING again", s == 200 and b["status"] == "FUNDING" and b["pledgedInr"] == 1000, (s, b))
+    s, b = call("POST", f"/gifts/{C['id']}/contributions", {"amountInr": 3000}, g2["token"])
+    check("re-pledge after withdrawing", s == 200 and b["status"] == "FUNDED", (s, b))
+    s, b = call("POST", f"/gifts/{C['id']}/contributions", {"amountInr": 100}, host["token"])
+    check("host cannot pledge to own registry -> 403", s == 403, (s, b))
+
+    # ------------------------------------------------------------------ guest lists
+    s, mine = call("GET", "/me/gifts", token=g1["token"])
+    kinds = sorted(x["kind"] for x in mine) if s == 200 else None
+    check("guest 'My Gifts' lists reservation + pledge", s == 200 and kinds == ["PLEDGED", "RESERVED"], (s, mine))
+
+    # ------------------------------------------------------------------ host dashboard
+    s, d = call("GET", f"/events/{eid}/dashboard", token=host["token"])
+    check("dashboard: gifts reserved = 3 (1 fridge + 2 air fryers)", s == 200 and d["giftsReserved"] == 3, d)
+    check("dashboard: group fund = Rs.4000", d["groupFundInr"] == 4000, d)
+    check("dashboard: 3 guests visited (repeat visits not double counted)", d["guestsVisited"] == 3, d)
+    check("dashboard: total gifts = 3", d["totalGifts"] == 3, d)
+    check("dashboard: recent activity feed filled and readable", len(d["recentActivity"]) >= 5 and any("reserved" in a["text"] for a in d["recentActivity"]) and any("pledged" in a["text"] for a in d["recentActivity"]), d["recentActivity"][:3])
+    s, com = call("GET", f"/events/{eid}/commitments", token=host["token"])
+    check("host sees every reservation and pledge with guest name + mobile", s == 200 and len(com) == 5 and all(c["guestMobile"].startswith("+91") for c in com), (s, com))
+    check("host sees the guests' messages", any(c.get("message") == "Congratulations!" for c in com) and any(c.get("message") == "Two for you" for c in com), com)
+
+    # ------------------------------------------------------------------ host edits vs guest commitments
+    s, b = call("PUT", f"/events/{eid}/gifts/{C['id']}", gift("Dinner Set", 3000), host["token"])
+    check("cannot lower price below pledged amount -> 409", s == 409, (s, b))
+    s, b = call("PUT", f"/events/{eid}/gifts/{A['id']}", gift("Refrigerator", 35000, qty=1), host["token"])
+    check("host can edit a reserved gift if rules still hold", s == 200 and b["status"] == "RESERVED", (s, b))
+    s, b = call("PUT", f"/events/{eid}/gifts/{B['id']}", gift("Air Fryer", 5000, qty=1, group=False), host["token"])
+    check("cannot reduce quantity below reserved count -> 409", s == 409, (s, b))
+    s, _ = call("DELETE", f"/events/{eid}/gifts/{A['id']}", token=host["token"])
+    check("cannot delete a gift guests already reserved -> 409", s == 409, s)
+    s, extra = call("POST", f"/events/{eid}/gifts", {"gifts": [gift("Mixer", 3000)]}, host["token"])
+    mixer = by_title(extra, "Mixer")
+    s, _ = call("DELETE", f"/events/{eid}/gifts/{mixer['id']}", token=host["token"])
+    check("delete an untouched gift -> 204", s == 204, s)
+    s, upd = call("PUT", f"/events/{eid}", dict(ev, title="Rahul & Priya Wedding 2"), host["token"])
+    check("edit event details", s == 200 and upd["title"] == "Rahul & Priya Wedding 2" and upd["code"] == code, (s, upd))
+    s, mine_events = call("GET", "/events/mine", token=host["token"])
+    check("'My Events' lists the event with gift count", s == 200 and any(e["id"] == eid and e["giftCount"] == 3 for e in mine_events), (s, mine_events))
+
+    # private events
+    s, pev = call("POST", "/events", dict(ev, title="Secret Party", visibility="PRIVATE"), host["token"])
+    call("POST", f"/events/{pev['id']}/gifts", {"gifts": [gift("Secret", 1000)]}, host["token"])
+    call("POST", f"/events/{pev['id']}/publish", token=host["token"])
+    s, _ = call("GET", f"/registries/{pev['code']}", token=g1["token"])
+    check("PRIVATE registry hidden from guests even when published -> 404", s == 404, s)
+
+    # ------------------------------------------------------------------ concurrency
+    s, cg = call("POST", f"/events/{eid}/gifts", {"gifts": [gift("Race Item", 1000, group=True), gift("Race Fund", 1000, group=True)]}, host["token"])
+    race, fund = by_title(cg, "Race Item"), by_title(cg, "Race Fund")
+    users = [login("Racer %d" % i) for i in range(10)]
+    out_r, out_f = [None] * 10, [None] * 10
+
+    def go_reserve(i):
+        out_r[i] = call("POST", f"/gifts/{race['id']}/reservations", {}, users[i]["token"])[0]
+
+    def go_fund(i):
+        out_f[i] = call("POST", f"/gifts/{fund['id']}/contributions", {"amountInr": 500}, users[i]["token"])[0]
+
+    threads = [threading.Thread(target=go_reserve, args=(i,)) for i in range(10)] + [threading.Thread(target=go_fund, args=(i,)) for i in range(10)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    check("CONCURRENCY: 10 guests race for one gift -> exactly 1 wins, 9 get 409", sorted(out_r).count(200) == 1 and sorted(out_r).count(409) == 9, out_r)
+    s, fg = call("GET", f"/registries/{code}/gifts/{fund['id']}", token=host["token"])
+    check("CONCURRENCY: 10 pledges of Rs.500 on a Rs.1000 gift -> max 2 accepted, never overfunded", out_f.count(200) == 2 and fg["pledgedInr"] == 1000, (out_f, fg))
+
+    return finish()
+
+
+def finish(note=""):
+    print()
+    failed = [r for r in results if not r["passed"]]
+    print("=" * 60)
+    if note:
+        print(note)
+    print("TOTAL %d   PASSED %d   FAILED %d" % (len(results), len(results) - len(failed), len(failed)))
+    os.makedirs("test-results", exist_ok=True)
+    with open("test-results/e2e_results.json", "w") as f:
+        json.dump(results, f, indent=2, ensure_ascii=False)
+    for r in failed:
+        print("  FAILED:", r["test"], "->", r["detail"][:200])
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (KeyError, TypeError, IndexError, StopIteration) as e:
+        check("script aborted on unexpected response", False, repr(e))
+        sys.exit(finish("aborted: unexpected response shape (see FAIL lines above)"))
+    except AssertionError as e:
+        print("SETUP FAILURE (is the backend running with the dev profile?):", e)
+        sys.exit(2)
+    except urllib.error.URLError as e:
+        print("Cannot reach the backend at", BASE, "->", e)
+        sys.exit(2)

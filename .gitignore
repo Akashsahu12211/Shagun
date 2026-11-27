@@ -1,0 +1,23 @@
+# IDEs
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+# OS
+.DS_Store
+# Backend
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+# Flutter
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins*
+mobile/.packages
+mobile/pubspec.lock
+mobile/android/local.properties
+mobile/android/.gradle/
+mobile/ios/Pods/
+# Secrets
+.env

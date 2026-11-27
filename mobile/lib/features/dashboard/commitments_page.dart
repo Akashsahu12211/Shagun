@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shagun/core/theme/app_colors.dart';
+import 'package:shagun/core/theme/app_theme.dart';
+import 'package:shagun/core/utils/format.dart';
+import 'package:shagun/core/widgets/states.dart';
+import 'package:shagun/core/widgets/ui.dart';
+import 'package:shagun/features/dashboard/dashboard_models.dart';
+import 'package:shagun/features/events/event_repository.dart';
+
+/// Host view: who reserved or pledged what, with their messages.
+class CommitmentsPage extends ConsumerWidget {
+  const CommitmentsPage({super.key, required this.eventId});
+  final int eventId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(commitmentsProvider(eventId));
+    return Scaffold(
+      appBar: AppBar(title: const Text('Guests & gifts')),
+      body: items.when(
+        loading: () => const SkeletonList(),
+        error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(commitmentsProvider(eventId))),
+        data: (list) {
+          if (list.isEmpty) {
+            return const EmptyState(emoji: '💌', title: 'Nothing yet', subtitle: 'When guests reserve a gift or pledge an amount, you will see them here with their messages.');
+          }
+          return RefreshIndicator(
+            onRefresh: () async => ref.refresh(commitmentsProvider(eventId).future),
+            child: ListView.separated(
+              padding: const EdgeInsets.all(20),
+              itemCount: list.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (_, i) => _Row(item: list[i]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.item});
+  final Commitment item;
+
+  @override
+  Widget build(BuildContext context) {
+    final pledged = item.kind == 'PLEDGED';
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(radius: 20, backgroundColor: AppColors.plumSoft, child: Text(initials(item.guestName), style: GoogleFonts.poppins(fontWeight: FontWeight.w700, color: AppColors.plum, fontSize: 13))),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(item.guestName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(item.guestMobile, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                ]),
+              ),
+              Text(timeAgo(item.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: Text(item.giftTitle, style: AppTheme.display(15.5))),
+            StatusPill(pledged ? 'Pledged ${rupees(item.amountInr ?? 0)}' : 'Reserved', background: pledged ? AppColors.plumSoft : AppColors.successSoft, foreground: pledged ? AppColors.plum : AppColors.success),
+          ]),
+          if (item.message != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(12)),
+              child: Text('“${item.message}”', style: const TextStyle(fontStyle: FontStyle.italic, height: 1.4, fontSize: 13)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

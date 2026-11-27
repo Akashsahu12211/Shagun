@@ -1,0 +1,5 @@
+# Production: provide a real SmsSender bean (MSG91 / Twilio / Gupshup) and set
+# JWT_SECRET, DB_URL, DB_USER, DB_PASSWORD, SHARE_BASE_URL as environment variables.
+logging:
+  level:
+    root: INFO

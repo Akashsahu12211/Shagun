@@ -1,0 +1,270 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:shagun/core/network/api_client.dart';
+import 'package:shagun/core/theme/app_colors.dart';
+import 'package:shagun/core/theme/app_theme.dart';
+import 'package:shagun/core/utils/format.dart';
+import 'package:shagun/core/utils/meta.dart';
+import 'package:shagun/core/widgets/gift_art.dart';
+import 'package:shagun/core/widgets/states.dart';
+import 'package:shagun/core/widgets/ui.dart';
+import 'package:shagun/features/gifts/gift_models.dart';
+import 'package:shagun/features/registry/registry_repository.dart';
+import 'package:shagun/features/registry/reserve_sheet.dart';
+
+class GiftDetailPage extends ConsumerStatefulWidget {
+  const GiftDetailPage({super.key, required this.code, required this.giftId});
+  final String code;
+  final int giftId;
+
+  @override
+  ConsumerState<GiftDetailPage> createState() => _GiftDetailPageState();
+}
+
+class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
+  bool _busy = false;
+
+  GiftKey get _key => (code: widget.code, id: widget.giftId);
+
+  void _refresh() {
+    ref.invalidate(giftDetailProvider(_key));
+    ref.invalidate(registryProvider(widget.code));
+    ref.invalidate(myGiftsProvider);
+  }
+
+  Future<void> _reserve(Gift gift) async {
+    final done = await showReserveSheet(context, gift: gift);
+    if (done && mounted) {
+      showMessage(context, 'Reserved! The host can see your message.');
+      _refresh();
+    }
+  }
+
+  Future<void> _run(Future<void> Function() action, String okMessage) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      if (mounted) showMessage(context, okMessage);
+      _refresh();
+    } catch (e) {
+      if (mounted) showMessage(context, ApiFailure.from(e).message, error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gift = ref.watch(giftDetailProvider(_key));
+    final isHost = ref.watch(registryProvider(widget.code)).valueOrNull?.host ?? false;
+    return Scaffold(
+      appBar: AppBar(
+        title: const ShagunLogo(size: 22),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () => Share.share('Take a look at this gift on our Shagun registry 🎁\nRegistry code: ${widget.code}'),
+          ),
+        ],
+      ),
+      body: gift.when(
+        loading: () => const SkeletonList(count: 3, height: 160),
+        error: (e, _) => ErrorState(error: e, onRetry: _refresh),
+        data: (g) => _body(g),
+      ),
+      bottomNavigationBar: gift.maybeWhen(data: (g) => isHost ? null : _actions(g), orElse: () => null),
+    );
+  }
+
+  Widget _body(Gift g) {
+    final priority = priorityOf(g.priority);
+    final (label, bg, fg) = _status(g);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      children: [
+        Center(child: GiftArt(category: g.category, emoji: g.emoji, imageUrl: g.imageUrl, size: 230, radius: 26)),
+        const SizedBox(height: 18),
+        Text(g.title, style: AppTheme.display(25, height: 1.2)),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Text(rupees(g.priceInr), style: GoogleFonts.poppins(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.plum)),
+            if (g.quantity > 1) Text('  × ${g.quantity}', style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            StatusPill('${priority.label} Priority ${priority.emoji}', background: AppColors.warnSoft, foreground: AppColors.warn),
+            StatusPill(label, background: bg, foreground: fg),
+          ],
+        ),
+        if (g.productUrl != null) ...[
+          const SizedBox(height: 14),
+          GestureDetector(
+            onTap: () => launchUrl(Uri.parse(g.productUrl!), mode: LaunchMode.externalApplication),
+            child: Row(children: [
+              const Icon(Icons.storefront_outlined, size: 20, color: AppColors.plum),
+              const SizedBox(width: 8),
+              Flexible(child: Text('From ${g.storeName ?? 'store'}', style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.plum))),
+              const SizedBox(width: 4),
+              const Icon(Icons.open_in_new_rounded, size: 16, color: AppColors.plum),
+            ]),
+          ),
+        ],
+        if (g.allowContributions && g.pledgedInr > 0) ...[
+          const SizedBox(height: 18),
+          _Progress(gift: g),
+        ],
+        if (g.hostNote != null) ...[
+          const SizedBox(height: 18),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(children: [
+                  Icon(Icons.favorite_rounded, size: 16, color: AppColors.danger),
+                  SizedBox(width: 6),
+                  Text('Host Note', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                ]),
+                const SizedBox(height: 6),
+                Text(g.hostNote!, style: const TextStyle(height: 1.45)),
+              ],
+            ),
+          ),
+        ],
+        if (g.quantity > 1) ...[
+          const SizedBox(height: 12),
+          Text('${g.reservedCount} of ${g.quantity} already reserved', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+        ],
+      ],
+    );
+  }
+
+  (String, Color, Color) _status(Gift g) {
+    if (g.reservedByMe) return ('Reserved by you', AppColors.successSoft, AppColors.success);
+    switch (g.status) {
+      case 'AVAILABLE':
+        return ('Available', AppColors.successSoft, AppColors.success);
+      case 'RESERVED':
+        return ('Reserved', AppColors.warnSoft, AppColors.warn);
+      case 'FUNDING':
+        return ('Group gift in progress', AppColors.plumSoft, AppColors.plum);
+      default:
+        return ('Fully funded', AppColors.successSoft, AppColors.success);
+    }
+  }
+
+  Widget? _actions(Gift g) {
+    Widget wrap(List<Widget> children) => SafeArea(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.border))),
+            child: Column(mainAxisSize: MainAxisSize.min, children: children),
+          ),
+        );
+
+    if (g.reservedByMe) {
+      return wrap([
+        const Text("🎁 You've reserved this gift. Bring it along on the day!", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        const SizedBox(height: 10),
+        SecondaryButton(
+          label: 'Cancel reservation',
+          danger: true,
+          onPressed: _busy ? null : () async {
+            final ok = await confirmDialog(context, title: 'Cancel reservation?', message: 'Someone else will be able to reserve this gift.', confirmLabel: 'Cancel it', danger: true);
+            if (ok) await _run(() => ref.read(registryRepositoryProvider).cancelReservation(g.id), 'Reservation cancelled');
+          },
+        ),
+      ]);
+    }
+    if (g.myPledgeInr != null) {
+      return wrap([
+        Text('You pledged ${rupees(g.myPledgeInr!)} — hand it over to the host directly.', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        const SizedBox(height: 10),
+        SecondaryButton(
+          label: 'Withdraw my pledge',
+          danger: true,
+          onPressed: _busy ? null : () async {
+            final ok = await confirmDialog(context, title: 'Withdraw pledge?', message: 'Your ${rupees(g.myPledgeInr!)} pledge will be removed.', confirmLabel: 'Withdraw', danger: true);
+            if (ok) await _run(() => ref.read(registryRepositoryProvider).cancelContribution(g.id), 'Pledge withdrawn');
+          },
+        ),
+      ]);
+    }
+    if (g.isAvailable) {
+      return wrap([
+        PrimaryButton(label: 'Reserve this gift', loading: _busy, onPressed: () => _reserve(g)),
+        if (g.allowContributions) ...[
+          const SizedBox(height: 8),
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () async {
+              await context.push('/r/${widget.code}/gift/${g.id}/contribute');
+              _refresh();
+            },
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+              child: Row(children: [
+                Icon(Icons.groups_rounded, color: AppColors.plum),
+                SizedBox(width: 10),
+                Expanded(child: Text('Or contribute to this item', style: TextStyle(fontWeight: FontWeight.w600))),
+                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+              ]),
+            ),
+          ),
+        ],
+      ]);
+    }
+    if (g.status == 'FUNDING') {
+      return wrap([
+        PrimaryButton(
+          label: 'Contribute to this gift',
+          icon: Icons.groups_rounded,
+          onPressed: () async {
+            await context.push('/r/${widget.code}/gift/${g.id}/contribute');
+            _refresh();
+          },
+        ),
+      ]);
+    }
+    return wrap([
+      Text(g.status == 'FUNDED' ? 'This gift is fully funded 🎉' : 'Someone has already reserved this gift', style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+    ]);
+  }
+}
+
+class _Progress extends StatelessWidget {
+  const _Progress({required this.gift});
+  final Gift gift;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Text('${gift.fundedPercent}% pledged', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const Spacer(),
+          Text('${rupees(gift.pledgedInr)} / ${rupees(gift.priceInr)}', style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+        ]),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: LinearProgressIndicator(value: gift.fundedPercent / 100, minHeight: 10, backgroundColor: AppColors.plumSoft, color: AppColors.plum),
+        ),
+        const SizedBox(height: 6),
+        Text('${gift.contributorCount} ${gift.contributorCount == 1 ? 'person has' : 'people have'} pledged', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+      ],
+    );
+  }
+}

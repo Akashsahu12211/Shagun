@@ -1,0 +1,7 @@
+# Local development: OTP is always 123456 and is also printed in the console.
+app:
+  otp:
+    dev-fixed-code: ${OTP_DEV_CODE:123456}
+logging:
+  level:
+    com.shagun: DEBUG

@@ -1,0 +1,36 @@
+package com.shagun.user;
+
+import com.shagun.common.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "users")
+public class User extends BaseEntity {
+    @Column(nullable = false, unique = true, length = 16)
+    private String mobile;
+
+    @Column(length = 100)
+    private String name;
+
+    protected User() {}
+
+    public User(String mobile) {
+        this.mobile = mobile;
+    }
+
+    public String getMobile() { return mobile; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public boolean isProfileComplete() { return name != null && !name.isBlank(); }
+
+    /** Name shown to hosts and in activity feeds. */
+    public String displayName() {
+        if (isProfileComplete()) {
+            return name;
+        }
+        String last4 = mobile.length() >= 4 ? mobile.substring(mobile.length() - 4) : mobile;
+        return "Guest " + last4;
+    }
+}
