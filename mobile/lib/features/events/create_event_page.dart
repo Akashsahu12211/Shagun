@@ -77,10 +77,12 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 365 * 5)),
     );
-    if (picked != null) setState(() {
-      _date = picked;
-      _dateError = null;
-    });
+    if (picked != null) {
+      setState(() {
+        _date = picked;
+        _dateError = null;
+      });
+    }
   }
 
   Future<void> _changePrivacy() async {
@@ -169,19 +171,15 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                     const SizedBox(height: 4),
                     const Text('Choose the event type', style: TextStyle(color: AppColors.muted)),
                     const SizedBox(height: 14),
-                    GridView.count(
-                      crossAxisCount: 3,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 1.05,
+                    AdaptiveTiles(
+                      spacing: 10,
                       children: [
                         for (final o in occasions)
                           GestureDetector(
                             onTap: () => setState(() => _occasion = o.key),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                               decoration: BoxDecoration(
                                 color: _occasion == o.key ? AppColors.plumSoft : Colors.white,
                                 borderRadius: BorderRadius.circular(16),
@@ -190,9 +188,9 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text(o.emoji, style: const TextStyle(fontSize: 30)),
+                                  Text(o.emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 30)),
                                   const SizedBox(height: 6),
-                                  Text(o.label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  Text(o.label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                 ],
                               ),
                             ),

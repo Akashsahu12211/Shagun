@@ -69,11 +69,15 @@ class _MyGiftCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text('${item.eventTitle} • ${formatDate(item.eventDate)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                 const SizedBox(height: 6),
-                Row(children: [
-                  StatusPill(pledged ? 'Pledged ${rupees(item.amountInr ?? 0)}' : 'Reserved', background: AppColors.successSoft, foreground: AppColors.success),
-                  const SizedBox(width: 8),
-                  Text(timeAgo(item.createdAt), style: GoogleFonts.poppins(fontSize: 11, color: AppColors.muted)),
-                ]),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    StatusPill(pledged ? 'Pledged ${rupees(item.amountInr ?? 0)}' : 'Reserved', background: AppColors.successSoft, foreground: AppColors.success),
+                    Text(timeAgo(item.createdAt), style: GoogleFonts.poppins(fontSize: 11, color: AppColors.muted)),
+                  ],
+                ),
               ],
             ),
           ),

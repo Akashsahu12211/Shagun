@@ -261,14 +261,11 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
                   if (!_looksLikeUrl && filtered.isEmpty)
                     const Padding(padding: EdgeInsets.only(top: 30), child: EmptyState(emoji: '🔍', title: 'Nothing found', subtitle: 'Try another word or add your own item.'))
                   else if (!_looksLikeUrl)
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: filtered.length,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 176),
-                      itemBuilder: (_, i) {
-                        final item = filtered[i];
-                        return _CatalogTile(
+                    AdaptiveTiles(
+                      minTileWidth: 96,
+                      spacing: 10,
+                      children: [
+                        for (final item in filtered) _CatalogTile(
                           item: item,
                           added: existing.contains(item.title.toLowerCase()),
                           priority: _picks[item.id],
@@ -284,8 +281,8 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
                             final next = priorities[(priorities.indexWhere((p) => p.key == current) + 1) % priorities.length].key;
                             _picks[item.id] = next;
                           }),
-                        );
-                      },
+                        ),
+                      ],
                     ),
                 ],
               );
@@ -363,13 +360,19 @@ class _CatalogTile extends StatelessWidget {
               Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.2)),
               const SizedBox(height: 2),
               Text(rupees(item.priceInr), style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.plum)),
+              const SizedBox(height: 8),
               const Spacer(),
               Row(
                 children: [
-                  added
-                      ? const StatusPill('Added', background: AppColors.successSoft, foreground: AppColors.success)
-                      : StatusPill(priorityOf(shownPriority).label, background: style.$1, foreground: style.$2, onTap: selected ? onCyclePriority : null),
-                  const Spacer(),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: added
+                          ? const StatusPill('Added', background: AppColors.successSoft, foreground: AppColors.success)
+                          : StatusPill(priorityOf(shownPriority).label, background: style.$1, foreground: style.$2, onTap: selected ? onCyclePriority : null),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   Icon(added ? Icons.check_circle_rounded : (selected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded),
                       size: 20, color: selected || added ? AppColors.plum : AppColors.border),
                 ],
@@ -405,14 +408,16 @@ class _ListedGift extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text('${rupees(gift.priceInr)}${gift.quantity > 1 ? '  ×${gift.quantity}' : ''}', style: GoogleFonts.poppins(fontWeight: FontWeight.w700, color: AppColors.plum, fontSize: 13)),
                 const SizedBox(height: 6),
-                Row(children: [
-                  StatusPill(priorityOf(gift.priority).label, background: style.$1, foreground: style.$2),
-                  if (!gift.isAvailable) ...[
-                    const SizedBox(width: 6),
-                    StatusPill(gift.status == 'RESERVED' ? 'Reserved' : (gift.status == 'FUNDED' ? 'Funded' : 'Funding ${gift.fundedPercent}%'),
-                        background: AppColors.plumSoft, foreground: AppColors.plum),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    StatusPill(priorityOf(gift.priority).label, background: style.$1, foreground: style.$2),
+                    if (!gift.isAvailable)
+                      StatusPill(gift.status == 'RESERVED' ? 'Reserved' : (gift.status == 'FUNDED' ? 'Funded' : 'Funding ${gift.fundedPercent}%'),
+                          background: AppColors.plumSoft, foreground: AppColors.plum),
                   ],
-                ]),
+                ),
               ],
             ),
           ),

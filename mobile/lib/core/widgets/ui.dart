@@ -14,7 +14,12 @@ class ShagunLogo extends StatelessWidget {
       children: [
         Icon(Icons.card_giftcard_rounded, color: AppColors.gold, size: size * 1.2),
         const SizedBox(width: 6),
-        Text('Shagun', style: AppTheme.display(size, color: AppColors.plum)),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Shagun', style: AppTheme.display(size, color: AppColors.plum)),
+          ),
+        ),
       ],
     );
   }
@@ -142,6 +147,54 @@ class SectionTitle extends StatelessWidget {
             child: Text(actionLabel!, style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.plum)),
           ),
       ],
+    );
+  }
+}
+
+class AdaptiveTiles extends StatelessWidget {
+  const AdaptiveTiles({
+    super.key,
+    required this.children,
+    this.minTileWidth = 84,
+    this.spacing = 12,
+    this.maxColumns = 3,
+  });
+
+  final List<Widget> children;
+  final double minTileWidth;
+  final double spacing;
+  final int maxColumns;
+
+  @override
+  Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final columns = ((width + spacing) / (minTileWidth * textScale + spacing))
+            .floor()
+            .clamp(1, maxColumns);
+        final tileWidth = (width - (columns - 1) * spacing) / columns;
+        return Column(
+          children: [
+            for (var start = 0; start < children.length; start += columns)
+              Padding(
+                padding: EdgeInsets.only(top: start == 0 ? 0 : spacing),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = start; i < start + columns && i < children.length; i++) ...[
+                        if (i > start) SizedBox(width: spacing),
+                        SizedBox(width: tileWidth, child: children[i]),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

@@ -68,31 +68,29 @@ class DashboardPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
               ],
-              Row(
+              AdaptiveTiles(
+                spacing: 10,
                 children: [
-                  Expanded(child: _Stat(icon: Icons.card_giftcard_rounded, color: AppColors.warn, value: '${d.giftsReserved}', label: 'Gifts Reserved')),
-                  const SizedBox(width: 10),
-                  Expanded(child: _Stat(icon: Icons.groups_rounded, color: AppColors.success, value: '${d.guestsVisited}', label: 'Guests Visited')),
-                  const SizedBox(width: 10),
-                  Expanded(child: _Stat(icon: Icons.favorite_rounded, color: AppColors.danger, value: rupees(d.groupFundInr), label: 'Group Fund')),
+                  _Stat(icon: Icons.card_giftcard_rounded, color: AppColors.warn, value: '${d.giftsReserved}', label: 'Gifts Reserved'),
+                  _Stat(icon: Icons.groups_rounded, color: AppColors.success, value: '${d.guestsVisited}', label: 'Guests Visited'),
+                  _Stat(icon: Icons.favorite_rounded, color: AppColors.danger, value: rupees(d.groupFundInr), label: 'Group Fund'),
                 ],
               ),
               const SizedBox(height: 14),
-              Row(
+              AdaptiveTiles(
+                spacing: 10,
                 children: [
-                  Expanded(child: _QuickAction(icon: Icons.add_circle_outline_rounded, label: 'Edit gifts', onTap: () => context.push('/events/$eventId/builder'))),
-                  const SizedBox(width: 10),
-                  Expanded(child: _QuickAction(icon: Icons.edit_outlined, label: 'Edit details', onTap: () => context.push('/events/$eventId/edit'))),
-                  const SizedBox(width: 10),
-                  Expanded(child: _QuickAction(icon: Icons.visibility_outlined, label: 'Guest view', onTap: () => context.push('/r/${d.code}'))),
+                  _QuickAction(icon: Icons.add_circle_outline_rounded, label: 'Edit gifts', onTap: () => context.push('/events/$eventId/builder')),
+                  _QuickAction(icon: Icons.edit_outlined, label: 'Edit details', onTap: () => context.push('/events/$eventId/edit')),
+                  _QuickAction(icon: Icons.visibility_outlined, label: 'Gift Wishlist', onTap: () => context.push('/r/${d.code}')),
                 ],
               ),
               const SizedBox(height: 24),
               SectionTitle('Recent Activity', actionLabel: 'View all →', onAction: () => context.push('/events/$eventId/guests')),
               const SizedBox(height: 10),
               if (d.recentActivity.isEmpty)
-                AppCard(
-                  child: const Padding(
+                const AppCard(
+                  child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 14),
                     child: Center(child: Text('No activity yet. Share your registry code to get started.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted))),
                   ),
@@ -134,10 +132,14 @@ class _Stat extends StatelessWidget {
     return AppCard(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, color: color, size: 24),
           const SizedBox(height: 6),
-          FittedBox(child: Text(value, style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w800))),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w800)),
+          ),
           const SizedBox(height: 2),
           Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, color: AppColors.muted, fontWeight: FontWeight.w500)),
         ],
@@ -160,6 +162,7 @@ class _QuickAction extends StatelessWidget {
       borderColor: AppColors.plumSoft,
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, color: AppColors.plum, size: 22),
           const SizedBox(height: 4),

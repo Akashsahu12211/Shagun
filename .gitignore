@@ -18,6 +18,9 @@ mobile/.packages
 mobile/pubspec.lock
 mobile/android/local.properties
 mobile/android/.gradle/
+mobile/android/.kotlin/
 mobile/ios/Pods/
+# Generated verification output
+test-results/
 # Secrets
 .env

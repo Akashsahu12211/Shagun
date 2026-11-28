@@ -22,8 +22,8 @@ class HomePage extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const ShagunLogo(size: 26),
-                const Spacer(),
+                const Expanded(child: ShagunLogo(size: 26)),
+                const SizedBox(width: 12),
                 GestureDetector(
                   onTap: () => context.go('/profile'),
                   child: CircleAvatar(
@@ -65,13 +65,7 @@ class HomePage extends ConsumerWidget {
             const SizedBox(height: 24),
             SectionTitle('Popular Occasions', actionLabel: 'View all', onAction: () => context.push('/create')),
             const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.95,
+            AdaptiveTiles(
               children: [for (final o in occasions) _OccasionTile(info: o, onTap: () => context.push('/create?occasion=${o.key}'))],
             ),
             const SizedBox(height: 20),
@@ -83,7 +77,12 @@ class HomePage extends ConsumerWidget {
                 children: [
                   const Icon(Icons.card_giftcard_rounded, color: AppColors.gold, size: 26),
                   const SizedBox(width: 10),
-                  Text('One link. All gifts. No duplicates!', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14)),
+                  Flexible(
+                    child: Text(
+                      'One link. All gifts. No duplicates!',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -101,43 +100,63 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 200,
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
         gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFE3C8), Color(0xFFFCD3C4)]),
       ),
-      child: Stack(
-        children: [
-          const Positioned(right: -10, bottom: -14, child: Text('🎁', style: TextStyle(fontSize: 118))),
-          const Positioned(right: 78, top: 14, child: Text('✨', style: TextStyle(fontSize: 26))),
-          const Positioned(right: 14, top: 22, child: Text('💍', style: TextStyle(fontSize: 30))),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SizedBox(width: 190, child: Text('Celebrate together. Gift what matters.', style: AppTheme.display(23, height: 1.2))),
-                const SizedBox(height: 8),
-                const SizedBox(
-                  width: 180,
-                  child: Text('Create a wishlist for any occasion and let your loved ones choose with ease.', style: TextStyle(fontSize: 11.5, color: AppColors.ink, height: 1.4)),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final showArtwork = constraints.maxWidth >= 280 &&
+              MediaQuery.textScalerOf(context).scale(14) <= 19;
+          return Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Celebrate together. Gift what matters.', style: AppTheme.display(23, height: 1.2)),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Create a wishlist for any occasion and let your loved ones choose with ease.',
+                      style: TextStyle(fontSize: 11.5, color: AppColors.ink, height: 1.4),
+                    ),
+                    const SizedBox(height: 14),
+                    FilledButton(
+                      onPressed: onCreate,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.plum,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: Text(
+                        'Create your registry →',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 14),
-                FilledButton(
-                  onPressed: onCreate,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.plum,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              if (showArtwork) ...[
+                const SizedBox(width: 12),
+                const ExcludeSemantics(
+                  child: SizedBox(
+                    width: 112,
+                    height: 134,
+                    child: Stack(
+                      children: [
+                        Positioned(right: 0, bottom: 0, child: Text('🎁', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 86))),
+                        Positioned(left: 4, top: 0, child: Text('✨', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 24))),
+                        Positioned(right: 9, top: 6, child: Text('💍', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 27))),
+                      ],
+                    ),
                   ),
-                  child: Text('Create your registry →', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13)),
                 ),
               ],
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -152,7 +171,7 @@ class _OccasionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -161,10 +180,10 @@ class _OccasionTile extends StatelessWidget {
             height: 54,
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: AppColors.peach, shape: BoxShape.circle),
-            child: Text(info.emoji, style: const TextStyle(fontSize: 28)),
+            child: Text(info.emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 28)),
           ),
           const SizedBox(height: 8),
-          Text(info.label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(info.label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
         ],
       ),
     );

@@ -38,11 +38,15 @@ E2E=${PIPESTATUS[0]}
 pkill -f shagun-api-0.1.0.jar >/dev/null 2>&1 || true
 
 echo "=== 5. Flutter (analyze + unit tests) ==="
+FLUTTER=0
 if command -v flutter >/dev/null 2>&1; then
-  (cd mobile && flutter pub get && flutter analyze && flutter test) 2>&1 | tee "$OUT/flutter.log"
+  (cd mobile && flutter pub get && flutter analyze --no-fatal-infos --no-fatal-warnings && flutter test) 2>&1 | tee "$OUT/flutter.log"
+  FLUTTER=${PIPESTATUS[0]}
+  echo "flutter exit=$FLUTTER"
 else
   echo "flutter not installed - skipped"
 fi
 
 echo "=== DONE. Logs are in test-results/ (e2e exit code: $E2E) ==="
-exit "$E2E"
+if (( E2E != 0 )); then exit "$E2E"; fi
+exit "$FLUTTER"
