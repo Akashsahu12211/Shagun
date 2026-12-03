@@ -47,4 +47,12 @@ public class GiftController {
     public void delete(@PathVariable long eventId, @PathVariable long giftId) {
         service.delete(CurrentUser.id(), eventId, giftId);
     }
+
+    public record ReceivedRequest(@jakarta.validation.constraints.NotNull Boolean received) {}
+
+    @PutMapping("/{giftId}/received")
+    public GiftResponse setReceived(@PathVariable long eventId, @PathVariable long giftId,
+                                    @Valid @RequestBody ReceivedRequest request) {
+        return service.setReceived(CurrentUser.id(), eventId, giftId, request.received());
+    }
 }

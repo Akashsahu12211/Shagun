@@ -50,6 +50,6 @@ public class GiftViewAssembler {
                 g.isAllowContributions() && g.getQuantity() == 1,
                 GiftStatusCalculator.status(g.getQuantity(), g.getPriceInr(), res.size(), pledged),
                 res.size(), pledged, con.size(), GiftStatusCalculator.fundedPercent(g.getPriceInr(), pledged),
-                mine, myPledge);
+                mine, myPledge, g.isReceived());
     }
 }

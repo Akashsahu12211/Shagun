@@ -340,6 +340,16 @@ def main():
     check("another guest cannot edit pledge message", s == 404, (s, b))
     s, com = call("GET", f"/events/{eid}/commitments", token=host["token"])
     check("host sees updated commitment messages", s == 200 and any(c.get("message") == "Updated reservation" for c in com) and any(c.get("message") == "Updated pledge" for c in com), (s, com))
+    s, b = call("PUT", f"/events/{eid}/gifts/{A['id']}/received", {"received": True}, outsider["token"])
+    check("guest cannot mark gift received", s == 403, (s, b))
+    s, b = call("PUT", f"/events/{eid}/gifts/{C['id']}/received", {"received": True}, host["token"])
+    check("host marks fully funded gift received", s == 200 and b.get("received") is True, (s, b))
+    s, b = call("DELETE", f"/gifts/{C['id']}/contributions", token=g1["token"])
+    check("received gift pledge cannot be withdrawn", s == 409 and b.get("code") == "GIFT_RECEIVED", (s, b))
+    s, b = call("GET", f"/registries/{code}/gifts/{C['id']}", token=g1["token"])
+    check("guest can see gift was received", s == 200 and b.get("received") is True, (s, b))
+    s, b = call("PUT", f"/events/{eid}/gifts/{C['id']}/received", {"received": False}, host["token"])
+    check("host can undo received status", s == 200 and b.get("received") is False, (s, b))
 
     # ------------------------------------------------------------------ host edits vs guest commitments
     s, b = call("PUT", f"/events/{eid}/gifts/{C['id']}", gift("Dinner Set", 3000), host["token"])
@@ -424,6 +434,8 @@ def main():
     check("guest cannot archive host registry", s == 403, (s, b))
     s, extra = call("POST", f"/events/{eid}/gifts", {"gifts": [gift("Archive Race", 1200)]}, host["token"])
     archive_gift = by_title(extra, "Archive Race")
+    s, b = call("PUT", f"/events/{eid}/gifts/{archive_gift['id']}/received", {"received": True}, host["token"])
+    check("unreserved gift cannot be marked received", s == 409 and b.get("code") == "GIFT_NOT_COMPLETE", (s, b))
     race_results = [None, None]
     barrier = threading.Barrier(2)
 

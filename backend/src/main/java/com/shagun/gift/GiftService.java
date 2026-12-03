@@ -52,6 +52,7 @@ public class GiftService {
         if (!g.getEvent().getId().equals(eventId)) {
             throw ApiException.notFound("Gift not found");
         }
+        if (g.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "Undo received status before editing this gift");
         long reserved = reservations.countActiveByGift(giftId);
         long pledged = contributions.sumActiveByGift(giftId);
         int newQty = r.quantity() == null ? 1 : r.quantity();
@@ -73,12 +74,27 @@ public class GiftService {
     }
 
     @Transactional
+    public GiftResponse setReceived(long hostId, long eventId, long giftId, boolean received) {
+        eventService.requireHostEvent(hostId, eventId);
+        Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
+        if (!gift.getEvent().getId().equals(eventId)) throw ApiException.notFound("Gift not found");
+        long reserved = reservations.countActiveByGift(giftId);
+        long pledged = contributions.sumActiveByGift(giftId);
+        if (received && reserved < gift.getQuantity() && pledged < gift.getPriceInr()) {
+            throw ApiException.conflict("GIFT_NOT_COMPLETE", "The whole gift must be reserved or fully funded first");
+        }
+        gift.setReceived(received);
+        return assembler.one(gift, hostId);
+    }
+
+    @Transactional
     public void delete(long hostId, long eventId, long giftId) {
         eventService.requireHostEvent(hostId, eventId);
         Gift g = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
         if (!g.getEvent().getId().equals(eventId)) {
             throw ApiException.notFound("Gift not found");
         }
+        if (g.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "Undo received status before removing this gift");
         if (reservations.countActiveByGift(giftId) > 0 || contributions.sumActiveByGift(giftId) > 0) {
             throw ApiException.conflict("GIFT_IN_USE", "Guests have already reserved or pledged for this gift");
         }

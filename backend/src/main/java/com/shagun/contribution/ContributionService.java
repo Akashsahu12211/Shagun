@@ -43,6 +43,7 @@ public class ContributionService {
     public GiftResponse contribute(long userId, long giftId, long amountInr, String message) {
         // Lock the gift row first: later reads in this transaction must see every committed change.
         Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
+        if (gift.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "This gift has already been received");
         User user = userService.require(userId);
         if (!user.isProfileComplete()) {
             throw ApiException.badRequest("PROFILE_INCOMPLETE", "Please add your name before contributing");
@@ -95,6 +96,7 @@ public class ContributionService {
     @Transactional
     public GiftResponse cancel(long userId, long giftId) {
         Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
+        if (gift.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "The host has marked this gift as received");
         User user = userService.require(userId);
         Contribution c = contributions.findFirstByGiftIdAndUserIdAndStatus(giftId, userId, ContributionStatus.ACTIVE)
                 .orElseThrow(() -> ApiException.notFound("You have no active pledge for this gift"));

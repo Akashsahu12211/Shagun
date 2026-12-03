@@ -33,5 +33,5 @@ public final class GiftDtos {
             Long id, String title, Category category, Priority priority, long priceInr, int quantity,
             String storeName, String productUrl, String imageUrl, String emoji, String hostNote,
             boolean allowContributions, GiftStatus status, int reservedCount, long pledgedInr,
-            int contributorCount, int fundedPercent, boolean reservedByMe, Long myPledgeInr) {}
+            int contributorCount, int fundedPercent, boolean reservedByMe, Long myPledgeInr, boolean received) {}
 }

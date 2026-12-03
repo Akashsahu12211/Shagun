@@ -307,6 +307,17 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
           separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (_, i) => _ListedGift(
             gift: list[i],
+            onReceived: () async {
+              final received = !list[i].received;
+              final ok = await confirmDialog(context, title: received ? 'Mark as received?' : 'Undo received status?', message: received ? 'Mark the entire gift as received. Guests will not be able to change their picks until you undo this.' : 'Guests can change their picks again.', confirmLabel: received ? 'Mark received' : 'Undo');
+              if (!ok) return;
+              try {
+                await ref.read(giftRepositoryProvider).setReceived(widget.eventId, list[i].id, received);
+                _afterGiftsChanged();
+              } catch (e) {
+                if (mounted) showMessage(context, ApiFailure.from(e).message, error: true);
+              }
+            },
             onEdit: () async {
               final saved = await showGiftForm(context, eventId: widget.eventId, existing: list[i]);
               if (saved) _afterGiftsChanged();
@@ -386,10 +397,11 @@ class _CatalogTile extends StatelessWidget {
 }
 
 class _ListedGift extends StatelessWidget {
-  const _ListedGift({required this.gift, required this.onEdit, required this.onDelete});
+  const _ListedGift({required this.gift, required this.onEdit, required this.onDelete, required this.onReceived});
   final Gift gift;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onReceived;
 
   @override
   Widget build(BuildContext context) {
@@ -414,7 +426,7 @@ class _ListedGift extends StatelessWidget {
                   children: [
                     StatusPill(priorityOf(gift.priority).label, background: style.$1, foreground: style.$2),
                     if (!gift.isAvailable)
-                      StatusPill(gift.status == 'RESERVED' ? 'Reserved' : (gift.status == 'FUNDED' ? 'Funded' : 'Funding ${gift.fundedPercent}%'),
+                      StatusPill(gift.received ? 'Received' : (gift.status == 'RESERVED' ? 'Reserved' : (gift.status == 'FUNDED' ? 'Funded' : 'Funding ${gift.fundedPercent}%')),
                           background: AppColors.plumSoft, foreground: AppColors.plum),
                   ],
                 ),
@@ -422,10 +434,11 @@ class _ListedGift extends StatelessWidget {
             ),
           ),
           PopupMenuButton<String>(
-            onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'edit', child: Text('Edit')),
-              PopupMenuItem(value: 'delete', child: Text('Remove')),
+            onSelected: (v) { if (v == 'edit') { onEdit(); } else if (v == 'received') { onReceived(); } else { onDelete(); } },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              PopupMenuItem(value: 'received', child: Text(gift.received ? 'Undo received' : 'Mark received')),
+              const PopupMenuItem(value: 'delete', child: Text('Remove')),
             ],
           ),
         ],

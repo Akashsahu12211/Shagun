@@ -193,6 +193,7 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
   }
 
   (String, Color, Color) _status(Gift g) {
+    if (g.received) return ('Received', AppColors.successSoft, AppColors.success);
     if (g.reservedByMe) return ('Reserved by you', AppColors.successSoft, AppColors.success);
     switch (g.status) {
       case 'AVAILABLE':
@@ -218,6 +219,9 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
           ),
         );
 
+    if (g.received) {
+      return wrap([const Text('The host has received this gift.', textAlign: TextAlign.center)]);
+    }
     if (g.reservedByMe) {
       return wrap([
         const Text("🎁 You've reserved this gift. Bring it along on the day!", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),

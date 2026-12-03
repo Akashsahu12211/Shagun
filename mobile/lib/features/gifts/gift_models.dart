@@ -19,6 +19,7 @@ class Gift {
     this.emoji,
     this.hostNote,
     this.myPledgeInr,
+    this.received = false,
   });
 
   final int id;
@@ -40,9 +41,10 @@ class Gift {
   final int fundedPercent;
   final bool reservedByMe;
   final int? myPledgeInr;
+  final bool received;
 
   int get remainingInr => (priceInr - pledgedInr).clamp(0, priceInr).toInt();
-  bool get isAvailable => status == 'AVAILABLE';
+  bool get isAvailable => status == 'AVAILABLE' && !received;
 
   factory Gift.fromJson(Map<String, dynamic> j) => Gift(
         id: (j['id'] as num).toInt(),
@@ -64,6 +66,7 @@ class Gift {
         fundedPercent: (j['fundedPercent'] as num).toInt(),
         reservedByMe: j['reservedByMe'] as bool,
         myPledgeInr: (j['myPledgeInr'] as num?)?.toInt(),
+        received: j['received'] as bool? ?? false,
       );
 }
 
