@@ -17,8 +17,14 @@ class ShagunApp extends ConsumerWidget {
         color: Theme.of(context).scaffoldBackgroundColor,
         child: Center(
           child: ConstrainedBox(
+            // Phones fill the screen; tablets / desktop emulators never stretch the layout.
             constraints: const BoxConstraints(maxWidth: 600),
-            child: child,
+            // Very large system fonts break any fixed design; like Swiggy / Zomato we cap scaling at 130%.
+            child: MediaQuery.withClampedTextScaling(
+              minScaleFactor: 0.9,
+              maxScaleFactor: 1.3,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         ),
       ),
