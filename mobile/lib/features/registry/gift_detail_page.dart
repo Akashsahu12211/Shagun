@@ -76,6 +76,22 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
     }
   }
 
+  Future<void> _editMessage(Gift gift, {required bool pledge}) async {
+    try {
+      final message = await ref.read(registryRepositoryProvider).getMessage(gift.id, pledge: pledge);
+      if (!mounted) return;
+      final value = await showDialog<String>(
+        context: context,
+        builder: (_) => EditMessageDialog(initialMessage: message),
+      );
+      if (value != null && mounted) {
+        await _run(() => ref.read(registryRepositoryProvider).updateMessage(gift.id, pledge: pledge, message: value.trim()), 'Message updated');
+      }
+    } catch (error) {
+      if (mounted) showMessage(context, 'Could not load your message. Please try again.', error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final gift = ref.watch(giftDetailProvider(_key));
@@ -195,7 +211,10 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.border))),
-            child: Column(mainAxisSize: MainAxisSize.min, children: children),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
+              child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: children)),
+            ),
           ),
         );
 
@@ -204,6 +223,7 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
         const Text("🎁 You've reserved this gift. Bring it along on the day!", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
         const SizedBox(height: 10),
         PrimaryButton(label: 'Pick another gift', icon: Icons.add_shopping_cart_rounded, onPressed: _openRegistry),
+        TextButton(onPressed: _busy ? null : () => _editMessage(g, pledge: false), child: const Text('Edit message')),
         const SizedBox(height: 8),
         SecondaryButton(
           label: 'Cancel reservation',
@@ -218,6 +238,7 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
     if (g.myPledgeInr != null) {
       return wrap([
         Text('You pledged ${rupees(g.myPledgeInr!)} — hand it over to the host directly.', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        TextButton(onPressed: _busy ? null : () => _editMessage(g, pledge: true), child: const Text('Edit message')),
         const SizedBox(height: 10),
         SecondaryButton(
           label: 'Withdraw my pledge',
@@ -269,6 +290,34 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
       Text(g.status == 'FUNDED' ? 'This gift is fully funded 🎉' : 'Someone has already reserved this gift', style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
     ]);
   }
+}
+
+class EditMessageDialog extends StatefulWidget {
+  const EditMessageDialog({super.key, required this.initialMessage});
+  final String initialMessage;
+
+  @override
+  State<EditMessageDialog> createState() => _EditMessageDialogState();
+}
+
+class _EditMessageDialogState extends State<EditMessageDialog> {
+  late final TextEditingController _controller = TextEditingController(text: widget.initialMessage);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Edit your message'),
+        content: TextField(controller: _controller, maxLength: 300, maxLines: 3, decoration: const InputDecoration(hintText: 'Message for the host')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('Save')),
+        ],
+      );
 }
 
 class _Progress extends StatelessWidget {

@@ -63,6 +63,21 @@ public class ReservationService {
         return assembler.one(gift, userId);
     }
 
+    @Transactional(readOnly = true)
+    public String getMessage(long userId, long giftId) {
+        return reservations.findFirstByGiftIdAndUserIdAndStatus(giftId, userId, ReservationStatus.ACTIVE)
+                .orElseThrow(() -> ApiException.notFound("You have no active reservation for this gift")).getMessage();
+    }
+
+    @Transactional
+    public GiftResponse updateMessage(long userId, long giftId, String message) {
+        Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
+        Reservation reservation = reservations.findFirstByGiftIdAndUserIdAndStatus(giftId, userId, ReservationStatus.ACTIVE)
+                .orElseThrow(() -> ApiException.notFound("You have no active reservation for this gift"));
+        reservation.setMessage(clean(message));
+        return assembler.one(gift, userId);
+    }
+
     @Transactional
     public GiftResponse cancel(long userId, long giftId) {
         Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));

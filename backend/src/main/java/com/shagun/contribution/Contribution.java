@@ -47,6 +47,7 @@ public class Contribution extends BaseEntity {
     public User getUser() { return user; }
     public long getAmountInr() { return amountInr; }
     public String getMessage() { return message; }
+    public void setMessage(String message) { this.message = message; }
     public ContributionStatus getStatus() { return status; }
     public void setStatus(ContributionStatus status) { this.status = status; }
 }

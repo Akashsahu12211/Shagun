@@ -41,6 +41,7 @@ public class Reservation extends BaseEntity {
     public Gift getGift() { return gift; }
     public User getUser() { return user; }
     public String getMessage() { return message; }
+    public void setMessage(String message) { this.message = message; }
     public ReservationStatus getStatus() { return status; }
     public void setStatus(ReservationStatus status) { this.status = status; }
 }

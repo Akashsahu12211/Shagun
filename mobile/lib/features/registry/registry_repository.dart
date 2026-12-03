@@ -21,6 +21,17 @@ class RegistryRepository {
   Future<Gift> cancelReservation(int giftId) async =>
       Gift.fromJson(_map((await _api.dio.delete('/gifts/$giftId/reservations')).data));
 
+  Future<void> updateMessage(int giftId, {required bool pledge, required String message}) async {
+    final kind = pledge ? 'contributions' : 'reservations';
+    await _api.dio.put('/gifts/$giftId/$kind/message', data: {'message': message});
+  }
+
+  Future<String> getMessage(int giftId, {required bool pledge}) async {
+    final kind = pledge ? 'contributions' : 'reservations';
+    final data = _map((await _api.dio.get('/gifts/$giftId/$kind/message')).data);
+    return data['message'] as String? ?? '';
+  }
+
   Future<Gift> contribute(int giftId, int amountInr, String? message) async => Gift.fromJson(
       _map((await _api.dio.post('/gifts/$giftId/contributions', data: {'amountInr': amountInr, 'message': message})).data));
 
