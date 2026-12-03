@@ -50,11 +50,16 @@ jobs:
             backend/target/surefire-reports/
 
   mobile:
-    name: Mobile (analyze + tests)
+    name: Mobile (analyze + tests) (${{ matrix.label }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        flutter: ['3.41.5', 'stable']
+        include:
+          - label: '3.41.5'
+            version: '3.41.5'
+          - label: stable
+            version: ''
     defaults:
       run:
         working-directory: mobile
@@ -63,7 +68,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: ${{ matrix.flutter == 'stable' && '' || matrix.flutter }}
+          flutter-version: ${{ matrix.version }}
           cache: true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
