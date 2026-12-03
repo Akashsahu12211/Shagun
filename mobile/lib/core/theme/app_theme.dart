@@ -42,6 +42,11 @@ class AppTheme {
         labelTextStyle: WidgetStatePropertyAll(GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w600)),
       ),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      // Smooth slide transition with swipe-back on every platform (feels like Swiggy / Zomato).
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      }),
     );
   }
 }

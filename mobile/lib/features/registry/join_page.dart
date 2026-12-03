@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shagun/core/theme/app_colors.dart';
 import 'package:shagun/core/theme/app_theme.dart';
 import 'package:shagun/core/utils/format.dart';
 import 'package:shagun/core/widgets/ui.dart';
+import 'package:shagun/features/registry/joined_registry_card.dart';
+import 'package:shagun/features/registry/registry_repository.dart';
 
-class JoinPage extends StatefulWidget {
+/// Enter a registry code (or scan its QR). Registries opened before are listed so nobody has to retype codes.
+class JoinPage extends ConsumerStatefulWidget {
   const JoinPage({super.key});
 
   @override
-  State<JoinPage> createState() => _JoinPageState();
+  ConsumerState<JoinPage> createState() => _JoinPageState();
 }
 
-class _JoinPageState extends State<JoinPage> {
+class _JoinPageState extends ConsumerState<JoinPage> {
   final _code = TextEditingController();
   String? _error;
 
@@ -22,13 +26,15 @@ class _JoinPageState extends State<JoinPage> {
     super.dispose();
   }
 
-  void _open([String? raw]) {
+  Future<void> _open([String? raw]) async {
     final code = parseRegistryCode(raw ?? _code.text);
     if (code == null) {
       setState(() => _error = 'Enter the registry code shared by the host');
       return;
     }
-    context.pushReplacement('/r/$code');
+    _code.clear();
+    await context.push('/r/$code');
+    if (mounted) ref.invalidate(joinedRegistriesProvider);
   }
 
   Future<void> _scan() async {
@@ -38,19 +44,20 @@ class _JoinPageState extends State<JoinPage> {
 
   @override
   Widget build(BuildContext context) {
+    final joined = ref.watch(joinedRegistriesProvider).valueOrNull ?? const [];
     return Scaffold(
       appBar: AppBar(title: const Text('Join a registry')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            const SizedBox(height: 4),
+            const Center(child: Text('🔑', style: TextStyle(fontSize: 56))),
             const SizedBox(height: 12),
-            const Center(child: Text('🔑', style: TextStyle(fontSize: 64))),
-            const SizedBox(height: 16),
             Text('Enter registry code', textAlign: TextAlign.center, style: AppTheme.display(26)),
             const SizedBox(height: 6),
             const Text('The host shares this code on WhatsApp', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
-            const SizedBox(height: 26),
+            const SizedBox(height: 22),
             TextField(
               controller: _code,
               autocorrect: false,
@@ -59,10 +66,19 @@ class _JoinPageState extends State<JoinPage> {
               onChanged: (_) => setState(() => _error = null),
               decoration: InputDecoration(hintText: 'rahul-priya-7k2m', errorText: _error),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             PrimaryButton(label: 'Open registry', onPressed: _open),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             SecondaryButton(label: 'Scan QR code', icon: Icons.qr_code_scanner_rounded, onPressed: _scan),
+            if (joined.isNotEmpty) ...[
+              const SizedBox(height: 28),
+              const SectionTitle('Recently opened'),
+              const SizedBox(height: 12),
+              for (final r in joined.take(6)) ...[
+                JoinedRegistryCard(registry: r, onTap: () => context.push('/r/${r.code}')),
+                const SizedBox(height: 10),
+              ],
+            ],
           ],
         ),
       ),
