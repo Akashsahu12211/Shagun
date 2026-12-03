@@ -403,6 +403,23 @@ def main():
 
     s, b = call("POST", f"/events/{eid}/archive", {}, g1["token"])
     check("guest cannot archive host registry", s == 403, (s, b))
+    s, extra = call("POST", f"/events/{eid}/gifts", {"gifts": [gift("Archive Race", 1200)]}, host["token"])
+    archive_gift = by_title(extra, "Archive Race")
+    race_results = [None, None]
+    barrier = threading.Barrier(2)
+
+    def racing_archive():
+        barrier.wait()
+        race_results[0] = call("POST", f"/events/{eid}/archive", {}, host["token"])[0]
+
+    def racing_reserve():
+        barrier.wait()
+        race_results[1] = call("POST", f"/gifts/{archive_gift['id']}/reservations", {}, g1["token"])[0]
+
+    archive_threads = [threading.Thread(target=racing_archive), threading.Thread(target=racing_reserve)]
+    [thread.start() for thread in archive_threads]
+    [thread.join() for thread in archive_threads]
+    check("CONCURRENCY: archive and reservation serialize without errors", race_results[0] == 200 and race_results[1] in (200, 409), race_results)
     s, b = call("POST", f"/events/{eid}/archive", {}, host["token"])
     check("host archives registry", s == 200 and b.get("status") == "ARCHIVED", (s, b))
     s, b = call("GET", f"/registries/{code}", token=g1["token"])

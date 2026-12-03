@@ -8,6 +8,13 @@ import 'package:shagun/core/widgets/states.dart';
 import 'package:shagun/core/widgets/ui.dart';
 import 'package:shagun/features/dashboard/dashboard_models.dart';
 import 'package:shagun/features/events/event_repository.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+Uri thankYouLink(Commitment item) {
+  final phone = item.guestMobile.replaceAll(RegExp(r'\D'), '');
+  final message = 'Hi ${item.guestName}, thank you for ${item.giftTitle}! Your kindness means a lot to us. 💜';
+  return Uri.https('wa.me', '/$phone', {'text': message});
+}
 
 /// Host view: who reserved or pledged what, with their messages.
 class CommitmentsPage extends ConsumerWidget {
@@ -79,6 +86,22 @@ class _Row extends StatelessWidget {
               child: Text('“${item.message}”', style: const TextStyle(fontStyle: FontStyle.italic, height: 1.4, fontSize: 13)),
             ),
           ],
+          const SizedBox(height: 8),
+          TextButton.icon(
+            icon: const Icon(Icons.favorite_outline),
+            label: const Text('Send a thank you'),
+            onPressed: () async {
+              var launched = false;
+              try {
+                launched = await launchUrl(thankYouLink(item), mode: LaunchMode.externalApplication);
+              } catch (_) {
+                // An app or browser may not be available to handle the link.
+              }
+              if (!launched && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open WhatsApp.')));
+              }
+            },
+          ),
         ],
       ),
     );
