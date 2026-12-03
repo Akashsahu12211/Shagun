@@ -1,0 +1,10 @@
+server:
+  forward-headers-strategy: native
+app:
+  rate-limit:
+    enabled: true
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

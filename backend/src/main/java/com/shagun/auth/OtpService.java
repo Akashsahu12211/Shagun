@@ -19,15 +19,18 @@ public class OtpService {
     private final OtpTokenRepository repo;
     private final SmsSender sms;
     private final AppProperties props;
+    private final BetaAccessGuard betaAccess;
 
-    public OtpService(OtpTokenRepository repo, SmsSender sms, AppProperties props) {
+    public OtpService(OtpTokenRepository repo, SmsSender sms, AppProperties props, BetaAccessGuard betaAccess) {
         this.repo = repo;
         this.sms = sms;
         this.props = props;
+        this.betaAccess = betaAccess;
     }
 
     @Transactional
     public void request(String mobile) {
+        betaAccess.check(mobile);
         Instant now = Instant.now();
         long recent = repo.countByMobileAndCreatedAtAfter(mobile, now.minus(1, ChronoUnit.HOURS));
         if (recent >= props.otp().maxRequestsPerHour()) {
@@ -43,6 +46,7 @@ public class OtpService {
     /** Failed attempts must be persisted, so an ApiException does not roll this transaction back. */
     @Transactional(noRollbackFor = ApiException.class)
     public void verify(String mobile, String code) {
+        betaAccess.check(mobile);
         OtpToken token = repo.findFirstByMobileAndConsumedFalseOrderByCreatedAtDesc(mobile)
                 .orElseThrow(() -> ApiException.badRequest("OTP_INVALID", "OTP expired. Please request a new one."));
         if (token.getExpiresAt().isBefore(Instant.now())) {

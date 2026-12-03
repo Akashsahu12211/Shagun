@@ -94,6 +94,21 @@ def by_title(gifts, title):
     return next(g for g in gifts if g["title"] == title)
 
 
+def staging_beta_checks():
+    """Run only against a disposable staging DB with the specified test allow-list."""
+    allowed = os.environ.get("BETA_TEST_ALLOWED_MOBILE", "9876543210")
+    denied = os.environ.get("BETA_TEST_DENIED_MOBILE", "9999999999")
+    s, body = call("POST", "/auth/otp/request", {"mobile": denied})
+    check("beta blocks unlisted OTP requests", s == 403 and body.get("message") == "This app is in private beta", (s, body))
+    s, body = call("POST", "/auth/otp/verify", {"mobile": denied, "otp": OTP})
+    check("beta blocks unlisted OTP verification", s == 403 and body.get("message") == "This app is in private beta", (s, body))
+    s, body = call("POST", "/auth/otp/request", {"mobile": allowed})
+    check("beta permits listed OTP requests", s == 204, (s, body))
+    s, body = call("POST", "/auth/otp/verify", {"mobile": allowed, "otp": OTP})
+    check("beta permits listed OTP verification", s == 200 and bool(body.get("accessToken")), (s, body))
+    return finish()
+
+
 def main():
     future = (date.today() + timedelta(days=30)).isoformat()
     past = (date.today() - timedelta(days=1)).isoformat()
@@ -406,7 +421,7 @@ def finish(note=""):
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        sys.exit(staging_beta_checks() if os.environ.get("BETA_E2E") == "1" else main())
     except (KeyError, TypeError, IndexError, StopIteration) as e:
         check("script aborted on unexpected response", False, repr(e))
         sys.exit(finish("aborted: unexpected response shape (see FAIL lines above)"))
