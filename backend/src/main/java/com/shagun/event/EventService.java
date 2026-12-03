@@ -58,7 +58,13 @@ public class EventService {
 
     @Transactional
     public EventResponse update(long hostId, long eventId, EventRequest req) {
-        Event e = requireHostEvent(hostId, eventId);
+        Event e = events.findForUpdate(eventId).orElseThrow(() -> ApiException.notFound("Event not found"));
+        if (!e.isHost(hostId)) {
+            throw ApiException.forbidden("This event belongs to someone else");
+        }
+        if (e.getStatus() == EventStatus.ARCHIVED) {
+            throw ApiException.conflict("REGISTRY_CLOSED", "This registry is closed");
+        }
         apply(e, req);
         return EventResponse.from(e, gifts.countByEventId(eventId));
     }

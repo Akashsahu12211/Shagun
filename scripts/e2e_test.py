@@ -371,10 +371,22 @@ def main():
 
     # private events
     s, pev = call("POST", "/events", dict(ev, title="Secret Party", visibility="PRIVATE"), host["token"])
-    call("POST", f"/events/{pev['id']}/gifts", {"gifts": [gift("Secret", 1000)]}, host["token"])
+    _, private_gifts = call("POST", f"/events/{pev['id']}/gifts", {"gifts": [gift("Secret", 1000)]}, host["token"])
     call("POST", f"/events/{pev['id']}/publish", token=host["token"])
     s, _ = call("GET", f"/registries/{pev['code']}", token=g1["token"])
     check("PRIVATE registry hidden from guests even when published -> 404", s == 404, s)
+    s, b = call("PUT", f"/events/{pev['id']}", dict(ev, title="Secret Party", visibility="ANYONE_WITH_LINK"), g1["token"])
+    check("guest cannot change registry visibility", s == 403, (s, b))
+    s, b = call("PUT", f"/events/{pev['id']}", dict(ev, title="Secret Party", visibility="ANYONE_WITH_LINK"), host["token"])
+    check("host can make registry visible", s == 200 and b.get("visibility") == "ANYONE_WITH_LINK", (s, b))
+    s, b = call("GET", f"/registries/{pev['code']}", token=g1["token"])
+    check("guest can open newly visible registry", s == 200, (s, b))
+    s, b = call("PUT", f"/events/{pev['id']}", dict(ev, title="Secret Party", visibility="PRIVATE"), host["token"])
+    check("host can make registry private again", s == 200 and b.get("visibility") == "PRIVATE", (s, b))
+    s, b = call("GET", f"/registries/{pev['code']}", token=g1["token"])
+    check("previous guest cannot open registry after privacy change", s == 404, (s, b))
+    s, b = call("POST", f"/gifts/{private_gifts[0]['id']}/reservations", {}, g1["token"])
+    check("guest cannot reserve using a known gift id after privacy change", s == 404, (s, b))
 
     # ------------------------------------------------------------------ v2: joined registries, paging, ops headers
     s, jr = call("GET", "/me/registries", token=g1["token"])
