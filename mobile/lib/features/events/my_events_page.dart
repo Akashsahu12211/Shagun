@@ -92,34 +92,41 @@ class _EventCard extends ConsumerWidget {
               ],
             ),
           ),
-          if (!event.isArchived)
-            IconButton(
-              tooltip: 'Archive registry',
-              icon: const Icon(Icons.archive_outlined),
-              onPressed: () async {
+          PopupMenuButton<String>(
+              tooltip: 'Registry actions',
+              onSelected: (action) async {
+                final deleting = action == 'delete';
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (context) => AlertDialog(
-                    title: const Text('Close this registry?'),
-                    content: const Text('Guests will no longer be able to reserve or contribute.'),
+                    title: Text(deleting ? 'Delete this registry?' : 'Close this registry?'),
+                    content: Text(deleting
+                        ? 'It will be removed from your list and closed to guests. Existing guest picks remain in their history. You cannot restore it from the app.'
+                        : 'Guests will no longer be able to reserve or contribute.'),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                      TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Close registry')),
+                      TextButton(onPressed: () => Navigator.pop(context, true), child: Text(deleting ? 'Delete registry' : 'Close registry')),
                     ],
                   ),
                 );
                 if (confirmed != true || !context.mounted) return;
                 try {
-                  await ref.read(eventRepositoryProvider).archive(event.id);
+                  if (deleting) {
+                    await ref.read(eventRepositoryProvider).delete(event.id);
+                  } else {
+                    await ref.read(eventRepositoryProvider).archive(event.id);
+                  }
                   ref.invalidate(myEventsProvider);
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Registry closed')));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(deleting ? 'Registry deleted' : 'Registry closed')));
                 } catch (error) {
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiFailure.from(error).message)));
                 }
               },
-            )
-          else
-            const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+              itemBuilder: (_) => [
+                if (!event.isArchived) const PopupMenuItem(value: 'archive', child: Text('Close registry')),
+                const PopupMenuItem(value: 'delete', child: Text('Delete registry')),
+              ],
+            ),
         ],
       ),
     );

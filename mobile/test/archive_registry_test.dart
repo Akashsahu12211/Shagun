@@ -30,12 +30,20 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byTooltip('Archive registry'));
+    await tester.tap(find.byTooltip('Registry actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Close registry').last);
     await tester.pumpAndSettle();
     expect(find.text('Close this registry?'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Close this registry?'), findsNothing);
+    await tester.tap(find.byTooltip('Registry actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete registry').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this registry?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

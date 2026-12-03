@@ -473,6 +473,41 @@ def main():
     check("closed registry rejects new pledges", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
     s, b = call("POST", f"/events/{eid}/publish", {}, host["token"])
     check("archived registry cannot be republished", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
+    s, b = call("DELETE", f"/events/{eid}", token=g1["token"])
+    check("guest cannot delete host registry", s == 403, (s, b))
+    s, b = call("DELETE", f"/events/{eid}", token=host["token"])
+    check("host can soft-delete registry", s == 204, (s, b))
+    s, events_after = call("GET", "/events/mine?size=100", token=host["token"])
+    check("deleted registry is hidden from host list", s == 200 and all(e['id'] != eid for e in events_after), (s, events_after))
+    s, b = call("GET", f"/events/{eid}", token=host["token"])
+    check("deleted registry cannot be reopened by host", s == 404, (s, b))
+    s, b = call("GET", f"/registries/{code}", token=g1["token"])
+    check("guest sees deleted registry is closed", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
+    s, b = call("POST", f"/events/{eid}/archive", {}, host["token"])
+    check("deleted registry cannot be restored by archiving", s == 404, (s, b))
+    s, picks_after = call("GET", "/me/gifts", token=g1["token"])
+    check("soft delete preserves guest commitment history", s == 200 and any(p['giftId'] == B['id'] for p in picks_after), (s, picks_after))
+    _, deletion_event = call("POST", "/events", dict(ev, title="Delete race"), host["token"])
+    delete_id = deletion_event['id']
+    _, deletion_gifts = call("POST", f"/events/{delete_id}/gifts", {"gifts": [gift("Delete Race Gift", 1500)]}, host["token"])
+    call("POST", f"/events/{delete_id}/publish", token=host["token"])
+    delete_race = [None, None]
+    barrier = threading.Barrier(2)
+
+    def racing_delete():
+        barrier.wait()
+        delete_race[0] = call("DELETE", f"/events/{delete_id}", token=host["token"])[0]
+
+    def racing_delete_reserve():
+        barrier.wait()
+        delete_race[1] = call("POST", f"/gifts/{deletion_gifts[0]['id']}/reservations", {}, g1["token"])[0]
+
+    threads = [threading.Thread(target=racing_delete), threading.Thread(target=racing_delete_reserve)]
+    [thread.start() for thread in threads]
+    [thread.join() for thread in threads]
+    check("CONCURRENCY: delete and reservation serialize", delete_race[0] == 204 and delete_race[1] in (200, 409), delete_race)
+    s, b = call("POST", f"/gifts/{deletion_gifts[0]['id']}/reservations", {}, g2["token"])
+    check("deleted registry blocks later reservations", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
     return finish()
 
 

@@ -28,6 +28,8 @@ class EventRepository {
 
   Future<void> archive(int id) async => _api.dio.post('/events/$id/archive');
 
+  Future<void> delete(int id) async => _api.dio.delete('/events/$id');
+
   Future<ShareInfo> share(int id) async => ShareInfo.fromJson(_map((await _api.dio.get('/events/$id/share')).data));
 
   Future<Dashboard> dashboard(int id) async => Dashboard.fromJson(_map((await _api.dio.get('/events/$id/dashboard')).data));

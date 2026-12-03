@@ -19,7 +19,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
 
     boolean existsByCode(String code);
 
-    List<Event> findByHostIdOrderByCreatedAtDesc(Long hostId, Pageable pageable);
+    List<Event> findByHostIdAndStatusNotOrderByCreatedAtDesc(Long hostId, EventStatus status, Pageable pageable);
 
     @Query("select e from Event e join fetch e.host where e.id in :ids")
     List<Event> findAllWithHost(@Param("ids") Collection<Long> ids);
