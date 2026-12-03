@@ -1,5 +1,7 @@
 # Local development: OTP is always 123456 and is also printed in the console.
 app:
+  rate-limit:
+    enabled: false
   otp:
     dev-fixed-code: ${OTP_DEV_CODE:123456}
 logging:

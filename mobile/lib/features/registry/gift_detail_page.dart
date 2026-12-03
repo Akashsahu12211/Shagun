@@ -11,6 +11,7 @@ import 'package:shagun/core/utils/format.dart';
 import 'package:shagun/core/utils/meta.dart';
 import 'package:shagun/core/widgets/gift_art.dart';
 import 'package:shagun/core/widgets/states.dart';
+import 'package:shagun/core/widgets/success_sheet.dart';
 import 'package:shagun/core/widgets/ui.dart';
 import 'package:shagun/features/gifts/gift_models.dart';
 import 'package:shagun/features/registry/registry_repository.dart';
@@ -34,14 +35,32 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
     ref.invalidate(giftDetailProvider(_key));
     ref.invalidate(registryProvider(widget.code));
     ref.invalidate(myGiftsProvider);
+    ref.invalidate(joinedRegistriesProvider);
+  }
+
+  bool get _fromRegistry => GoRouterState.of(context).uri.queryParameters['from'] == 'registry';
+
+  /// Back to the full registry: pop when we came from it, otherwise open it on top of this page.
+  void _openRegistry() {
+    if (_fromRegistry && context.canPop()) {
+      context.pop();
+    } else {
+      context.push('/r/${widget.code}');
+    }
   }
 
   Future<void> _reserve(Gift gift) async {
     final done = await showReserveSheet(context, gift: gift);
-    if (done && mounted) {
-      showMessage(context, 'Reserved! The host can see your message.');
-      _refresh();
-    }
+    if (!done || !mounted) return;
+    _refresh();
+    final choice = await showSuccessSheet(
+      context,
+      title: 'Gift reserved!',
+      message: '${gift.title} is yours to bring. The host can see your message.',
+      primaryLabel: 'Pick another gift',
+      secondaryLabel: 'Stay on this gift',
+    );
+    if (choice == 'primary' && mounted) _openRegistry();
   }
 
   Future<void> _run(Future<void> Function() action, String okMessage) async {
@@ -86,7 +105,12 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       children: [
-        Center(child: GiftArt(category: g.category, emoji: g.emoji, imageUrl: g.imageUrl, size: 230, radius: 26)),
+        Center(
+          child: Hero(
+            tag: 'gift-art-${g.id}',
+            child: GiftArt(category: g.category, emoji: g.emoji, imageUrl: g.imageUrl, size: 230, radius: 26),
+          ),
+        ),
         const SizedBox(height: 18),
         Text(g.title, style: AppTheme.display(25, height: 1.2)),
         const SizedBox(height: 6),
@@ -146,6 +170,8 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
           const SizedBox(height: 12),
           Text('${g.reservedCount} of ${g.quantity} already reserved', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
         ],
+        const SizedBox(height: 26),
+        _MoreGifts(code: widget.code, currentId: g.id, onOpenRegistry: _openRegistry),
       ],
     );
   }
@@ -177,6 +203,8 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
       return wrap([
         const Text("🎁 You've reserved this gift. Bring it along on the day!", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
         const SizedBox(height: 10),
+        PrimaryButton(label: 'Pick another gift', icon: Icons.add_shopping_cart_rounded, onPressed: _openRegistry),
+        const SizedBox(height: 8),
         SecondaryButton(
           label: 'Cancel reservation',
           danger: true,
@@ -264,6 +292,62 @@ class _Progress extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text('${gift.contributorCount} ${gift.contributorCount == 1 ? 'person has' : 'people have'} pledged', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+      ],
+    );
+  }
+}
+
+/// "More from this registry": lets a guest keep picking without going back and forth.
+class _MoreGifts extends ConsumerWidget {
+  const _MoreGifts({required this.code, required this.currentId, required this.onOpenRegistry});
+  final String code;
+  final int currentId;
+  final VoidCallback onOpenRegistry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final registry = ref.watch(registryProvider(code)).valueOrNull;
+    if (registry == null) return const SizedBox.shrink();
+    final others = registry.gifts.where((x) => x.id != currentId && (x.isAvailable || x.status == 'FUNDING')).take(8).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionTitle('More from this registry', actionLabel: 'See all', onAction: onOpenRegistry),
+        const SizedBox(height: 12),
+        if (others.isEmpty)
+          const Text('No other gifts are available right now.', style: TextStyle(color: AppColors.muted))
+        else
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final o in others)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: SizedBox(
+                        width: 132,
+                        child: AppCard(
+                          padding: const EdgeInsets.all(10),
+                          onTap: () => context.pushReplacement('/r/$code/gift/${o.id}?from=registry'),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Center(child: GiftArt(category: o.category, emoji: o.emoji, imageUrl: o.imageUrl, size: 72, radius: 12)),
+                              const SizedBox(height: 8),
+                              Text(o.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, height: 1.25)),
+                              const SizedBox(height: 2),
+                              Text(rupees(o.priceInr), style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.plum)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }

@@ -1,0 +1,41 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shagun/features/gifts/gift_models.dart';
+import 'package:shagun/features/registry/registry_models.dart';
+
+void main() {
+  test('JoinedRegistry parses the API response', () {
+    final r = JoinedRegistry.fromJson({
+      'code': 'rahul-priya-7k2m',
+      'occasion': 'WEDDING',
+      'title': "Rahul & Priya's Wedding",
+      'eventDate': '2027-02-14',
+      'city': 'New Delhi',
+      'hostName': 'Rahul',
+      'giftCount': 12,
+      'myReservations': 2,
+      'myPledges': 1,
+      'lastActivityAt': '2026-11-20T10:15:30.123456Z',
+    });
+    expect(r.myPicks, 3);
+    expect(r.eventDate.year, 2027);
+  });
+
+  test('Gift.remainingInr never goes below zero', () {
+    final g = Gift.fromJson({
+      'id': 1,
+      'title': 'Fridge',
+      'category': 'HOME',
+      'priority': 'HIGH',
+      'priceInr': 1000,
+      'quantity': 1,
+      'allowContributions': true,
+      'status': 'FUNDED',
+      'reservedCount': 0,
+      'pledgedInr': 1500,
+      'contributorCount': 2,
+      'fundedPercent': 100,
+      'reservedByMe': false,
+    });
+    expect(g.remainingInr, 0);
+  });
+}

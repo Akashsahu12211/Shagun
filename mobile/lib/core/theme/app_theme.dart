@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shagun/core/theme/app_colors.dart';
@@ -42,6 +43,11 @@ class AppTheme {
         labelTextStyle: WidgetStatePropertyAll(GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w600)),
       ),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      // Smooth slide transition with swipe-back on every platform (feels like Swiggy / Zomato).
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      }),
     );
   }
 }

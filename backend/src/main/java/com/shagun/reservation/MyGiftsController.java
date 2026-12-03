@@ -5,6 +5,7 @@ import com.shagun.security.CurrentUser;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -17,7 +18,7 @@ public class MyGiftsController {
     }
 
     @GetMapping
-    public List<MyGiftResponse> list() {
-        return service.list(CurrentUser.id());
+    public List<MyGiftResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+        return service.list(CurrentUser.id(), page, size);
     }
 }

@@ -1,6 +1,7 @@
 package com.shagun.gift;
 
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,6 +13,10 @@ public interface GiftRepository extends JpaRepository<Gift, Long> {
     List<Gift> findByEventId(Long eventId);
 
     long countByEventId(Long eventId);
+
+    /** Rows of [eventId, giftCount] for many events in one query (avoids N+1 on list screens). */
+    @Query("select g.event.id, count(g) from Gift g where g.event.id in :ids group by g.event.id")
+    List<Object[]> countByEventIds(@Param("ids") Collection<Long> ids);
 
     /** Row lock used by reserve / contribute / cancel so concurrent guests cannot oversell a gift. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
