@@ -1,6 +1,7 @@
 package com.shagun.dashboard;
 
 import com.shagun.activity.ActivityRepository;
+import com.shagun.common.Paging;
 import com.shagun.activity.ActivityService;
 import com.shagun.contribution.ContributionRepository;
 import com.shagun.dashboard.DashboardDtos.ActivityDto;
@@ -49,7 +50,7 @@ public class DashboardService {
     }
 
     @Transactional(readOnly = true)
-    public List<CommitmentDto> commitments(long hostId, long eventId) {
+    public List<CommitmentDto> commitments(long hostId, long eventId, int page, int size) {
         eventService.requireHostEvent(hostId, eventId);
         List<CommitmentDto> out = new ArrayList<>();
         reservations.activeWithUserByEvent(eventId).forEach(r -> out.add(new CommitmentDto("RESERVED",
@@ -59,6 +60,6 @@ public class DashboardService {
                 c.getGift().getId(), c.getGift().getTitle(), c.getUser().displayName(), c.getUser().getMobile(),
                 c.getAmountInr(), c.getMessage(), c.getCreatedAt())));
         out.sort(Comparator.comparing(CommitmentDto::createdAt).reversed());
-        return out;
+        return Paging.slice(out, page, size);
     }
 }

@@ -14,6 +14,10 @@ public interface OtpTokenRepository extends JpaRepository<OtpToken, Long> {
     Optional<OtpToken> findFirstByMobileAndConsumedFalseOrderByCreatedAtDesc(String mobile);
 
     @Modifying
+    @Query("delete from OtpToken t where t.expiresAt < :cutoff")
+    int deleteExpired(@Param("cutoff") Instant cutoff);
+
+    @Modifying
     @Query("update OtpToken t set t.consumed = true where t.mobile = :mobile and t.consumed = false")
     int invalidateActive(@Param("mobile") String mobile);
 }

@@ -16,6 +16,9 @@ public class EventVisit extends BaseEntity {
 
     protected EventVisit() {}
 
+    public Long getEventId() { return eventId; }
+    public Long getUserId() { return userId; }
+
     public EventVisit(Long eventId, Long userId) {
         this.eventId = eventId;
         this.userId = userId;
