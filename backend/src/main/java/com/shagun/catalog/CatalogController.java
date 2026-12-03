@@ -3,6 +3,9 @@ package com.shagun.catalog;
 import com.shagun.gift.Category;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,13 +24,14 @@ public class CatalogController {
 
     /** The catalog is tiny, so filtering in memory keeps the query simple and portable. */
     @GetMapping
-    public List<CatalogItemDto> list(@RequestParam(required = false) Category category,
-                                     @RequestParam(required = false) String q) {
+    public ResponseEntity<List<CatalogItemDto>> list(@RequestParam(required = false) Category category,
+                                                     @RequestParam(required = false) String q) {
         String needle = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
-        return repo.findAllByOrderBySortOrderAscIdAsc().stream()
+        List<CatalogItemDto> body = repo.findAllByOrderBySortOrderAscIdAsc().stream()
                 .filter(i -> category == null || i.getCategory() == category)
                 .filter(i -> needle.isEmpty() || i.getTitle().toLowerCase(Locale.ROOT).contains(needle))
                 .map(i -> new CatalogItemDto(i.getId(), i.getTitle(), i.getCategory(), i.getPriceInr(), i.getEmoji()))
                 .toList();
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(1, TimeUnit.HOURS).cachePrivate()).body(body);
     }
 }

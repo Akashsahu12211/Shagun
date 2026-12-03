@@ -1,5 +1,15 @@
 # Production: provide a real SmsSender bean (MSG91 / Twilio / Gupshup) and set
 # JWT_SECRET, DB_URL, DB_USER, DB_PASSWORD, SHARE_BASE_URL as environment variables.
+server:
+  forward-headers-strategy: native     # real client IP behind a load balancer
+app:
+  rate-limit:
+    enabled: true
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 logging:
   level:
     root: INFO

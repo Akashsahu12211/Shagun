@@ -1,5 +1,6 @@
 package com.shagun.reservation;
 
+import com.shagun.common.Paging;
 import com.shagun.contribution.Contribution;
 import com.shagun.contribution.ContributionRepository;
 import com.shagun.event.Event;
@@ -27,7 +28,7 @@ public class MyGiftsService {
     }
 
     @Transactional(readOnly = true)
-    public List<MyGiftResponse> list(long userId) {
+    public List<MyGiftResponse> list(long userId, int page, int size) {
         List<MyGiftResponse> out = new ArrayList<>();
         for (Reservation r : reservations.activeForUser(userId)) {
             Gift g = r.getGift();
@@ -42,6 +43,6 @@ public class MyGiftsService {
                     e.getCode(), e.getHost().displayName(), e.getEventDate(), c.getAmountInr(), c.getMessage(), c.getCreatedAt()));
         }
         out.sort(Comparator.comparing(MyGiftResponse::createdAt).reversed());
-        return out;
+        return Paging.slice(out, page, size);
     }
 }

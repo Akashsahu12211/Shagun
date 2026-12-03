@@ -1,6 +1,7 @@
 package com.shagun.event;
 
 import com.shagun.common.ApiException;
+import com.shagun.common.Paging;
 import com.shagun.config.AppProperties;
 import com.shagun.event.EventDtos.EventRequest;
 import com.shagun.event.EventDtos.EventResponse;
@@ -8,7 +9,10 @@ import com.shagun.event.EventDtos.ShareResponse;
 import com.shagun.gift.GiftRepository;
 import com.shagun.user.User;
 import com.shagun.user.UserRepository;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,10 +39,15 @@ public class EventService {
     }
 
     @Transactional(readOnly = true)
-    public List<EventResponse> mine(long hostId) {
-        return events.findByHostIdOrderByCreatedAtDesc(hostId).stream()
-                .map(e -> EventResponse.from(e, gifts.countByEventId(e.getId())))
-                .toList();
+    public List<EventResponse> mine(long hostId, int page, int size) {
+        List<Event> list = events.findByHostIdOrderByCreatedAtDesc(hostId, PageRequest.of(Paging.page(page), Paging.size(size)));
+        Map<Long, Long> counts = new HashMap<>();
+        if (!list.isEmpty()) {
+            for (Object[] row : gifts.countByEventIds(list.stream().map(Event::getId).toList())) {
+                counts.put((Long) row[0], (Long) row[1]);
+            }
+        }
+        return list.stream().map(e -> EventResponse.from(e, counts.getOrDefault(e.getId(), 0L))).toList();
     }
 
     @Transactional(readOnly = true)

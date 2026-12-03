@@ -1,5 +1,7 @@
 package com.shagun.registry;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,9 @@ public class VisitService {
     public void record(long eventId, long userId) {
         if (!visits.existsByEventIdAndUserId(eventId, userId)) {
             visits.saveAndFlush(new EventVisit(eventId, userId));
+        } else {
+            Instant now = Instant.now();
+            visits.touchIfStale(eventId, userId, now, now.minus(10, ChronoUnit.MINUTES));
         }
     }
 }
