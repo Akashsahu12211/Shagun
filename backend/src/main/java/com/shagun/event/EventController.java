@@ -52,6 +52,11 @@ public class EventController {
         return service.publish(CurrentUser.id(), id);
     }
 
+    @PostMapping("/{id}/archive")
+    public EventResponse archive(@PathVariable long id) {
+        return service.archive(CurrentUser.id(), id);
+    }
+
     @GetMapping("/{id}/share")
     public ShareResponse share(@PathVariable long id) {
         return service.share(CurrentUser.id(), id);

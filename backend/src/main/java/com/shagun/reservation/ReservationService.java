@@ -45,8 +45,7 @@ public class ReservationService {
         if (!user.isProfileComplete()) {
             throw ApiException.badRequest("PROFILE_INCOMPLETE", "Please add your name before reserving a gift");
         }
-        Event event = gift.getEvent();
-        eventService.assertViewable(event, userId);
+        Event event = eventService.requireViewableForCommitment(gift.getEvent().getId(), userId);
         if (event.isHost(userId)) {
             throw ApiException.forbidden("You can't reserve gifts from your own registry");
         }

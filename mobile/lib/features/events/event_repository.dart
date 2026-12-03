@@ -26,6 +26,8 @@ class EventRepository {
   Future<EventModel> publish(int id) async =>
       EventModel.fromJson(_map((await _api.dio.post('/events/$id/publish')).data));
 
+  Future<void> archive(int id) async => _api.dio.post('/events/$id/archive');
+
   Future<ShareInfo> share(int id) async => ShareInfo.fromJson(_map((await _api.dio.get('/events/$id/share')).data));
 
   Future<Dashboard> dashboard(int id) async => Dashboard.fromJson(_map((await _api.dio.get('/events/$id/dashboard')).data));

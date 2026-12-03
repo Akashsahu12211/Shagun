@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shagun/core/theme/app_colors.dart';
 import 'package:shagun/core/theme/app_theme.dart';
+import 'package:shagun/core/network/api_client.dart';
 import 'package:shagun/core/utils/format.dart';
 import 'package:shagun/core/utils/meta.dart';
 import 'package:shagun/core/widgets/states.dart';
@@ -53,12 +54,12 @@ class MyEventsPage extends ConsumerWidget {
   }
 }
 
-class _EventCard extends StatelessWidget {
+class _EventCard extends ConsumerWidget {
   const _EventCard({required this.event});
   final EventModel event;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final o = occasionOf(event.occasion);
     return AppCard(
       onTap: () => context.push(event.isDraft ? '/events/${event.id}/builder' : '/events/${event.id}/dashboard'),
@@ -78,19 +79,47 @@ class _EventCard extends StatelessWidget {
               children: [
                 Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.display(16.5)),
                 const SizedBox(height: 3),
-                Text('${formatDate(event.eventDate)} • ${event.city}', style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                Text('${formatDate(event.eventDate)} • ${event.city}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
                 const SizedBox(height: 8),
-                Row(children: [
-                  event.isDraft
+                Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  event.isArchived
+                      ? const StatusPill('Closed', background: AppColors.warnSoft, foreground: AppColors.warn)
+                      : event.isDraft
                       ? const StatusPill('Draft', background: AppColors.warnSoft, foreground: AppColors.warn)
                       : const StatusPill('Live', background: AppColors.successSoft, foreground: AppColors.success),
-                  const SizedBox(width: 8),
                   Text('${event.giftCount} gifts', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                 ]),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+          if (!event.isArchived)
+            IconButton(
+              tooltip: 'Archive registry',
+              icon: const Icon(Icons.archive_outlined),
+              onPressed: () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Close this registry?'),
+                    content: const Text('Guests will no longer be able to reserve or contribute.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                      TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Close registry')),
+                    ],
+                  ),
+                );
+                if (confirmed != true || !context.mounted) return;
+                try {
+                  await ref.read(eventRepositoryProvider).archive(event.id);
+                  ref.invalidate(myEventsProvider);
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Registry closed')));
+                } catch (error) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiFailure.from(error).message)));
+                }
+              },
+            )
+          else
+            const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
         ],
       ),
     );

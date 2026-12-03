@@ -401,6 +401,18 @@ def main():
     s, fg = call("GET", f"/registries/{code}/gifts/{fund['id']}", token=host["token"])
     check("CONCURRENCY: 10 pledges of Rs.500 on a Rs.1000 gift -> max 2 accepted, never overfunded", out_f.count(200) == 2 and fg["pledgedInr"] == 1000, (out_f, fg))
 
+    s, b = call("POST", f"/events/{eid}/archive", {}, g1["token"])
+    check("guest cannot archive host registry", s == 403, (s, b))
+    s, b = call("POST", f"/events/{eid}/archive", {}, host["token"])
+    check("host archives registry", s == 200 and b.get("status") == "ARCHIVED", (s, b))
+    s, b = call("GET", f"/registries/{code}", token=g1["token"])
+    check("guest sees closed registry", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
+    s, b = call("POST", f"/gifts/{race['id']}/reservations", {}, g1["token"])
+    check("closed registry rejects new reservations", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
+    s, b = call("POST", f"/gifts/{fund['id']}/contributions", {"amountInr": 100}, g1["token"])
+    check("closed registry rejects new pledges", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
+    s, b = call("POST", f"/events/{eid}/publish", {}, host["token"])
+    check("archived registry cannot be republished", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
     return finish()
 
 

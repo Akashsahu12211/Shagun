@@ -47,8 +47,7 @@ public class ContributionService {
         if (!user.isProfileComplete()) {
             throw ApiException.badRequest("PROFILE_INCOMPLETE", "Please add your name before contributing");
         }
-        Event event = gift.getEvent();
-        eventService.assertViewable(event, userId);
+        Event event = eventService.requireViewableForCommitment(gift.getEvent().getId(), userId);
         if (event.isHost(userId)) {
             throw ApiException.forbidden("You can't contribute to your own registry");
         }
