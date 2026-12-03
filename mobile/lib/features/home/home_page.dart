@@ -8,6 +8,10 @@ import 'package:shagun/core/utils/format.dart';
 import 'package:shagun/core/utils/meta.dart';
 import 'package:shagun/core/widgets/ui.dart';
 import 'package:shagun/features/auth/auth_controller.dart';
+import 'package:shagun/features/events/event_models.dart';
+import 'package:shagun/features/events/event_repository.dart';
+import 'package:shagun/features/registry/joined_registry_card.dart';
+import 'package:shagun/features/registry/registry_repository.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -15,79 +19,220 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
+    final mine = ref.watch(myEventsProvider).valueOrNull ?? const <EventModel>[];
+    final joined = ref.watch(joinedRegistriesProvider).valueOrNull ?? const [];
+    final first = user?.firstName ?? '';
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: [
-            Row(
-              children: [
-                const Expanded(child: ShagunLogo(size: 26)),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: () => context.go('/profile'),
-                  child: CircleAvatar(
-                    radius: 19,
-                    backgroundColor: AppColors.plumSoft,
-                    child: Text(initials(user?.name ?? ''), style: GoogleFonts.poppins(fontWeight: FontWeight.w700, color: AppColors.plum, fontSize: 13)),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            _Hero(onCreate: () => context.push('/create')),
-            const SizedBox(height: 16),
-            AppCard(
-              onTap: () => context.push('/join'),
-              child: Row(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(myEventsProvider);
+            ref.invalidate(joinedRegistriesProvider);
+            await ref.read(myEventsProvider.future);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            children: [
+              Row(
                 children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(color: AppColors.plumSoft, borderRadius: BorderRadius.circular(14)),
-                    child: const Icon(Icons.qr_code_scanner_rounded, color: AppColors.plum),
-                  ),
+                  const Expanded(child: ShagunLogo(size: 26)),
                   const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Got a registry code?', style: TextStyle(fontWeight: FontWeight.w700)),
-                        SizedBox(height: 2),
-                        Text('Enter it or scan the QR to pick a gift', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
-                      ],
+                  GestureDetector(
+                    onTap: () => context.go('/profile'),
+                    child: CircleAvatar(
+                      radius: 19,
+                      backgroundColor: AppColors.plumSoft,
+                      child: Text(initials(user?.name ?? ''), style: GoogleFonts.poppins(fontWeight: FontWeight.w700, color: AppColors.plum, fontSize: 13)),
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
                 ],
               ),
-            ),
-            const SizedBox(height: 24),
-            SectionTitle('Popular Occasions', actionLabel: 'View all', onAction: () => context.push('/create')),
-            const SizedBox(height: 12),
-            AdaptiveTiles(
-              children: [for (final o in occasions) _OccasionTile(info: o, onTap: () => context.push('/create?occasion=${o.key}'))],
-            ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
-              decoration: BoxDecoration(color: AppColors.plumSoft, borderRadius: BorderRadius.circular(18)),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              const SizedBox(height: 18),
+              Text(first.isEmpty ? 'Hello 👋' : 'Hi $first 👋', style: AppTheme.display(26)),
+              const SizedBox(height: 2),
+              const Text('What are we celebrating?', style: TextStyle(color: AppColors.muted)),
+              const SizedBox(height: 14),
+              _CodeBar(onTap: () => context.push('/join')),
+              const SizedBox(height: 16),
+              _Hero(onCreate: () => context.push('/create')),
+              if (mine.isNotEmpty) ...[
+                const SizedBox(height: 26),
+                SectionTitle('Your registries', actionLabel: 'See all', onAction: () => context.go('/events')),
+                const SizedBox(height: 12),
+                _HorizontalCards(children: [
+                  for (final e in mine.take(8)) _HostCard(event: e, onTap: () => context.push(e.isDraft ? '/events/${e.id}/builder' : '/events/${e.id}/dashboard')),
+                ]),
+              ],
+              if (joined.isNotEmpty) ...[
+                const SizedBox(height: 26),
+                SectionTitle('Registries you joined', actionLabel: 'See all', onAction: () => context.go('/my-gifts')),
+                const SizedBox(height: 12),
+                _HorizontalCards(children: [
+                  for (final r in joined.take(8)) JoinedRegistryCard(registry: r, onTap: () => context.push('/r/${r.code}')),
+                ]),
+              ],
+              const SizedBox(height: 26),
+              SectionTitle('Popular Occasions', actionLabel: 'View all', onAction: () => context.push('/create')),
+              const SizedBox(height: 12),
+              AdaptiveTiles(
+                children: [for (final o in occasions) _OccasionTile(info: o, onTap: () => context.push('/create?occasion=${o.key}'))],
+              ),
+              const SizedBox(height: 26),
+              const SectionTitle('How it works'),
+              const SizedBox(height: 12),
+              const AdaptiveTiles(
+                minTileWidth: 96,
                 children: [
-                  const Icon(Icons.card_giftcard_rounded, color: AppColors.gold, size: 26),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      'One link. All gifts. No duplicates!',
-                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14),
-                    ),
-                  ),
+                  _StepTile(emoji: '📝', title: 'Create', text: 'Add the gifts you love'),
+                  _StepTile(emoji: '💬', title: 'Share', text: 'Send the code on WhatsApp'),
+                  _StepTile(emoji: '🎉', title: 'Celebrate', text: 'Guests pick — no duplicates'),
                 ],
               ),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
+                decoration: BoxDecoration(color: AppColors.plumSoft, borderRadius: BorderRadius.circular(18)),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.card_giftcard_rounded, color: AppColors.gold, size: 26),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        'One link. All gifts. No duplicates!',
+                        style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Search-bar look-alike (like Swiggy / Zomato): the fastest way to reach a friend's registry.
+class _CodeBar extends StatelessWidget {
+  const _CodeBar({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Enter a registry code or scan a QR code',
+      child: AppCard(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            const Icon(Icons.search_rounded, color: AppColors.plum),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text('Enter registry code', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.muted)),
             ),
+            Container(width: 1, height: 22, color: AppColors.border),
+            const SizedBox(width: 10),
+            const Icon(Icons.qr_code_scanner_rounded, color: AppColors.plum),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Horizontal carousel whose height follows its content (no fixed heights, so nothing overflows).
+class _HorizontalCards extends StatelessWidget {
+  const _HorizontalCards({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < children.length; i++)
+              Padding(
+                padding: EdgeInsets.only(right: i == children.length - 1 ? 0 : 12),
+                child: SizedBox(width: 270, child: children[i]),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HostCard extends StatelessWidget {
+  const _HostCard({required this.event, required this.onTap});
+  final EventModel event;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = occasionOf(event.occasion);
+    return AppCard(
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppColors.peach, borderRadius: BorderRadius.circular(16)),
+            child: Text(o.emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 26)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(event.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.display(15.5, height: 1.2)),
+                const SizedBox(height: 3),
+                Text(formatDate(event.eventDate), style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 4, children: [
+                  event.isDraft
+                      ? const StatusPill('Draft', background: AppColors.warnSoft, foreground: AppColors.warn)
+                      : const StatusPill('Live', background: AppColors.successSoft, foreground: AppColors.success),
+                  StatusPill('${event.giftCount} gifts', background: AppColors.plumSoft, foreground: AppColors.plum),
+                ]),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepTile extends StatelessWidget {
+  const _StepTile({required this.emoji, required this.title, required this.text});
+  final String emoji;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 26)),
+          const SizedBox(height: 6),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          const SizedBox(height: 2),
+          Text(text, style: const TextStyle(color: AppColors.muted, fontSize: 11.5, height: 1.35)),
+        ],
       ),
     );
   }

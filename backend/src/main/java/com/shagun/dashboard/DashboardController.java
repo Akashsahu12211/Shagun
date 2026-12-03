@@ -7,6 +7,7 @@ import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -24,7 +25,9 @@ public class DashboardController {
     }
 
     @GetMapping("/commitments")
-    public List<CommitmentDto> commitments(@PathVariable long eventId) {
-        return service.commitments(CurrentUser.id(), eventId);
+    public List<CommitmentDto> commitments(@PathVariable long eventId,
+                                           @RequestParam(defaultValue = "0") int page,
+                                           @RequestParam(defaultValue = "50") int size) {
+        return service.commitments(CurrentUser.id(), eventId, page, size);
     }
 }

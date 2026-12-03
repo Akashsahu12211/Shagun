@@ -66,8 +66,26 @@ class ApiClient {
     handler.next(options);
   }
 
+  static const _networkTypes = [
+    DioExceptionType.connectionTimeout,
+    DioExceptionType.sendTimeout,
+    DioExceptionType.receiveTimeout,
+    DioExceptionType.connectionError,
+  ];
+
   Future<void> _onError(DioException error, ErrorInterceptorHandler handler) async {
     final request = error.requestOptions;
+    // Flaky mobile networks: quietly retry reads (GET) twice with a short back-off before showing an error.
+    final attempt = (request.extra['attempt'] as int?) ?? 0;
+    if (request.method == 'GET' && _networkTypes.contains(error.type) && attempt < 2) {
+      request.extra['attempt'] = attempt + 1;
+      await Future<void>.delayed(Duration(milliseconds: 500 * (attempt + 1)));
+      try {
+        return handler.resolve(await dio.fetch(request));
+      } on DioException catch (retryError) {
+        return handler.next(retryError);
+      }
+    }
     final isAuthCall = request.path.startsWith('/auth/');
     if (error.response?.statusCode == 401 && !isAuthCall && request.extra['retried'] != true) {
       final result = await (_refreshing ??= _refresh().whenComplete(() => _refreshing = null));

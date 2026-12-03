@@ -81,3 +81,44 @@ class MyGift {
         createdAt: DateTime.parse(j['createdAt'] as String),
       );
 }
+
+/// A registry I opened or picked gifts in (so I can always come back to it).
+class JoinedRegistry {
+  const JoinedRegistry({
+    required this.code,
+    required this.occasion,
+    required this.title,
+    required this.eventDate,
+    required this.city,
+    required this.hostName,
+    required this.giftCount,
+    required this.myReservations,
+    required this.myPledges,
+    required this.lastActivityAt,
+  });
+  final String code;
+  final String occasion;
+  final String title;
+  final DateTime eventDate;
+  final String city;
+  final String hostName;
+  final int giftCount;
+  final int myReservations;
+  final int myPledges;
+  final DateTime lastActivityAt;
+
+  int get myPicks => myReservations + myPledges;
+
+  factory JoinedRegistry.fromJson(Map<String, dynamic> j) => JoinedRegistry(
+        code: j['code'] as String,
+        occasion: j['occasion'] as String,
+        title: j['title'] as String,
+        eventDate: DateTime.parse(j['eventDate'] as String),
+        city: j['city'] as String,
+        hostName: (j['hostName'] as String?) ?? '',
+        giftCount: (j['giftCount'] as num).toInt(),
+        myReservations: (j['myReservations'] as num).toInt(),
+        myPledges: (j['myPledges'] as num).toInt(),
+        lastActivityAt: DateTime.parse(j['lastActivityAt'] as String),
+      );
+}

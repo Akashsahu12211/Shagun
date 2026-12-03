@@ -27,6 +27,11 @@ class RegistryRepository {
   Future<Gift> cancelContribution(int giftId) async =>
       Gift.fromJson(_map((await _api.dio.delete('/gifts/$giftId/contributions')).data));
 
+  Future<List<JoinedRegistry>> joined() async {
+    final res = await _api.dio.get('/me/registries');
+    return (res.data as List).map((e) => JoinedRegistry.fromJson(_map(e))).toList();
+  }
+
   Future<List<MyGift>> myGifts() async {
     final res = await _api.dio.get('/me/gifts');
     return (res.data as List).map((e) => MyGift.fromJson(_map(e))).toList();
@@ -44,3 +49,6 @@ final giftDetailProvider = FutureProvider.autoDispose
     .family<Gift, GiftKey>((ref, key) => ref.watch(registryRepositoryProvider).gift(key.code, key.id));
 
 final myGiftsProvider = FutureProvider.autoDispose<List<MyGift>>((ref) => ref.watch(registryRepositoryProvider).myGifts());
+
+final joinedRegistriesProvider =
+    FutureProvider.autoDispose<List<JoinedRegistry>>((ref) => ref.watch(registryRepositoryProvider).joined());

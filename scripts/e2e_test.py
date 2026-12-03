@@ -39,6 +39,28 @@ def call(method, path, body=None, token=None, base=None):
             return e.code, raw
 
 
+def call_h(method, path, body=None, token=None, headers=None):
+    """Like call() but also returns the response headers (lower-cased keys)."""
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(BASE + path, data=data, method=method)
+    req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read().decode()
+            return r.status, (json.loads(raw) if raw else None), {k.lower(): v for k, v in r.headers.items()}
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode()
+        try:
+            body_out = json.loads(raw)
+        except ValueError:
+            body_out = raw
+        return e.code, body_out, {k.lower(): v for k, v in e.headers.items()}
+
+
 def check(name, cond, detail=""):
     ok = bool(cond)
     results.append({"test": name, "passed": ok, "detail": "" if ok else str(detail)})
@@ -309,6 +331,41 @@ def main():
     call("POST", f"/events/{pev['id']}/publish", token=host["token"])
     s, _ = call("GET", f"/registries/{pev['code']}", token=g1["token"])
     check("PRIVATE registry hidden from guests even when published -> 404", s == 404, s)
+
+    # ------------------------------------------------------------------ v2: joined registries, paging, ops headers
+    s, jr = call("GET", "/me/registries", token=g1["token"])
+    mine_g1 = next((r for r in jr if r["code"] == code), None) if s == 200 else None
+    check("guest 'Registries I joined' lists the registry with my reservations and pledges",
+          mine_g1 is not None and mine_g1["myReservations"] == 1 and mine_g1["myPledges"] == 1 and mine_g1["giftCount"] == 3
+          and mine_g1["title"].startswith("Rahul & Priya"), (s, jr))
+    s, jr3 = call("GET", "/me/registries", token=g3["token"])
+    check("a guest who only opened the registry still sees it in 'Registries I joined'",
+          s == 200 and any(r["code"] == code and r["myReservations"] == 0 and r["myPledges"] == 0 for r in jr3), (s, jr3))
+    s, jr_h = call("GET", "/me/registries", token=host["token"])
+    check("host does not see own registry in 'Registries I joined'", s == 200 and all(r["code"] != code for r in jr_h), (s, jr_h))
+    s, jr_s = call("GET", "/me/registries", token=stranger["token"])
+    check("user without any registry gets an empty list", s == 200 and jr_s == [], (s, jr_s))
+    s, jr_p = call("GET", "/me/registries?size=1&page=5", token=g1["token"])
+    check("paging beyond the last page returns an empty list", s == 200 and jr_p == [], (s, jr_p))
+    s, p0 = call("GET", "/events/mine?size=1&page=0", token=host["token"])
+    s2, p1 = call("GET", "/events/mine?size=1&page=1", token=host["token"])
+    check("paging /events/mine returns one event per page and different events", s == 200 and s2 == 200 and len(p0) == 1 and len(p1) == 1 and p0[0]["id"] != p1[0]["id"], (p0, p1))
+    s, many = call("GET", "/events/mine?size=100000", token=host["token"])
+    check("page size is capped (huge size still works)", s == 200 and len(many) >= 2, (s, many))
+    s, cm = call("GET", f"/events/{eid}/commitments?size=2", token=host["token"])
+    check("commitments support paging", s == 200 and len(cm) == 2, (s, cm))
+    s, mg = call("GET", "/me/gifts?size=1", token=g1["token"])
+    check("my gifts supports paging", s == 200 and len(mg) == 1, (s, mg))
+
+    s, _, h = call_h("GET", "/me", token=host["token"], headers={"X-Request-Id": "test-request-id-12345"})
+    check("X-Request-Id is echoed for tracing", s == 200 and h.get("x-request-id") == "test-request-id-12345", h)
+    s, _, h = call_h("GET", "/me", token=host["token"], headers={"X-Request-Id": "bad id with spaces!"})
+    check("unsafe X-Request-Id is replaced by a generated one", s == 200 and h.get("x-request-id") and " " not in h["x-request-id"], h)
+    s, cat, h = call_h("GET", "/catalog", token=host["token"])
+    etag = h.get("etag")
+    check("catalog is cacheable (Cache-Control + ETag)", s == 200 and etag and "max-age" in h.get("cache-control", ""), h)
+    s, _, h2 = call_h("GET", "/catalog", token=host["token"], headers={"If-None-Match": etag or ""})
+    check("catalog revalidation with If-None-Match -> 304", s == 304, (s, h2))
 
     # ------------------------------------------------------------------ concurrency
     s, cg = call("POST", f"/events/{eid}/gifts", {"gifts": [gift("Race Item", 1000, group=True), gift("Race Fund", 1000, group=True)]}, host["token"])
