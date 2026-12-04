@@ -10,6 +10,7 @@ import 'package:shagun/core/utils/meta.dart';
 import 'package:shagun/core/widgets/states.dart';
 import 'package:shagun/core/widgets/success_sheet.dart';
 import 'package:shagun/core/widgets/ui.dart';
+import 'package:shagun/core/widgets/gift_art.dart';
 import 'package:shagun/features/gifts/gift_models.dart';
 import 'package:shagun/features/registry/gift_card.dart';
 import 'package:shagun/features/registry/registry_models.dart';
@@ -303,13 +304,7 @@ class _Hero extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 72,
-            height: 72,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: Text(occasionOf(registry.occasion).emoji, style: const TextStyle(fontSize: 36)),
-          ),
+          GiftArt(category: 'OTHER', emoji: occasionOf(registry.occasion).emoji, imageUrl: registry.coverUrl, size: 72, radius: 36),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

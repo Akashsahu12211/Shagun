@@ -6,6 +6,7 @@ Needs the backend running with the dev profile (OTP is always 123456).
 Exit code 0 = all passed, 1 = at least one failure. Writes test-results/e2e_results.json.
 """
 import json
+import base64
 import os
 import random
 import sys
@@ -94,6 +95,25 @@ def by_title(gifts, title):
     return next(g for g in gifts if g["title"] == title)
 
 
+def upload_image(data, token=None, filename="image.png"):
+    boundary = "shagun-test-boundary-9048"
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+            f'Content-Type: application/octet-stream\r\n\r\n').encode() + data + f'\r\n--{boundary}--\r\n'.encode()
+    req = urllib.request.Request(BASE + "/uploads", data=body, method="POST")
+    req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            return response.status, json.loads(response.read().decode())
+    except urllib.error.HTTPError as error:
+        raw = error.read().decode()
+        try:
+            return error.code, json.loads(raw)
+        except ValueError:
+            return error.code, raw
+
+
 def staging_beta_checks():
     """Run only against a disposable staging DB with the specified test allow-list."""
     allowed = os.environ.get("BETA_TEST_ALLOWED_MOBILE", "9876543210")
@@ -171,6 +191,25 @@ def main():
     s, b = call("GET", "/me", token=host["token"])
     check("GET /me returns the profile", s == 200 and b["name"] == "Rahul Sharma" and b["mobile"].startswith("+91"), (s, b))
 
+    # ------------------------------------------------------------------ safe photo upload
+    webp = base64.b64decode("UklGRjIAAABXRUJQVlA4ICYAAABwAQCdASoDAAIAAUAmJaACdAGIQAD+9wpng/+Wf/7Lf9lvCAAAAA==")
+    s, b = upload_image(webp)
+    check("photo upload requires authentication", s == 401, (s, b))
+    s, b = upload_image(b"not an image", host["token"], "fake.png")
+    check("photo upload rejects fake image bytes", s == 400 and b.get("code") == "INVALID_IMAGE", (s, b))
+    s, b = upload_image(b"x" * (3 * 1024 * 1024 + 1), host["token"], "too-large.png")
+    check("photo upload rejects files larger than 3 MB", s == 413, (s, b))
+    s, b = upload_image(webp, host["token"], "photo.webp")
+    check("authenticated WebP upload returns file URL", s == 200 and b.get("url", "").startswith("/files/"), (s, b))
+    uploaded_url = b.get("url") if s == 200 and isinstance(b, dict) else None
+    if s == 200 and isinstance(b, dict) and b.get("url"):
+        with urllib.request.urlopen(ROOT + b["url"], timeout=30) as response:
+            header = response.read(8)
+            check("uploaded image is a public PNG with cache headers", response.status == 200 and header == b"\x89PNG\r\n\x1a\n" and "max-age=31536000" in response.headers.get("Cache-Control", ""), (response.status, response.headers.get("Cache-Control")))
+    limit_user = login("Photo Limit Test")
+    upload_statuses = [upload_image(webp, limit_user["token"], "photo.webp")[0] for _ in range(31)]
+    check("daily photo limit blocks the 31st upload", upload_statuses[:30] == [200] * 30 and upload_statuses[30] == 429, upload_statuses)
+
     # ------------------------------------------------------------------ catalog & link preview
     s, b = call("GET", "/catalog", token=host["token"])
     check("catalog has the seeded products", s == 200 and len(b) >= 25, (s, len(b) if isinstance(b, list) else b))
@@ -186,13 +225,14 @@ def main():
 
     # ------------------------------------------------------------------ event lifecycle (host)
     ev = {"occasion": "WEDDING", "title": "Rahul & Priya's Wedding", "eventDate": future, "city": "New Delhi",
-          "message": "Your presence is the greatest gift!", "visibility": "ANYONE_WITH_LINK"}
+          "message": "Your presence is the greatest gift!", "visibility": "ANYONE_WITH_LINK", "coverUrl": uploaded_url}
     s, b = call("POST", "/events", dict(ev, eventDate=past), host["token"])
     check("event in the past -> 400", s == 400, (s, b))
     s, b = call("POST", "/events", {"occasion": "WEDDING"}, host["token"])
     check("event with missing fields -> 400 with fieldErrors", s == 400 and b.get("fieldErrors"), (s, b))
     s, event = call("POST", "/events", ev, host["token"])
     check("create event -> 201 DRAFT with share code", s == 201 and event["status"] == "DRAFT" and event["code"].startswith("rahul-priya-s-wedding-"), (s, event))
+    check("host can attach own uploaded cover", bool(uploaded_url) and event.get("coverUrl") == uploaded_url, event)
     eid, code = event["id"], event["code"]
 
     s, b = call("POST", f"/events/{eid}/publish", token=host["token"])
@@ -205,16 +245,25 @@ def main():
     s, b = call("POST", f"/events/{eid}/gifts", {"gifts": [dict(gift("Bad", 100), productUrl="javascript:alert(1)")]}, host["token"])
     check("gift product link must be http(s) -> 400", s == 400, (s, b))
 
-    gifts_payload = [gift("Refrigerator", 35000, note="A fridge for our new home"),
+    gifts_payload = [dict(gift("Refrigerator", 35000, note="A fridge for our new home"), imageUrl=uploaded_url),
                      gift("Air Fryer", 5000, qty=2, prio="MEDIUM"),
                      gift("Dinner Set", 4000, prio="LOW")]
     s, gl = call("POST", f"/events/{eid}/gifts", {"gifts": gifts_payload}, host["token"])
     check("add 3 gifts in bulk -> 201", s == 201 and len(gl) == 3, (s, gl))
+    check("host can attach own uploaded gift photo", bool(uploaded_url) and by_title(gl, "Refrigerator").get("imageUrl") == uploaded_url, gl)
     check("gifts sorted by priority (HIGH first)", gl[0]["title"] == "Refrigerator" and gl[-1]["title"] == "Dinner Set", [g["title"] for g in gl])
     check("group gifting disabled automatically when quantity > 1", by_title(gl, "Air Fryer")["allowContributions"] is False, gl)
     A, B, C = by_title(gl, "Refrigerator"), by_title(gl, "Air Fryer"), by_title(gl, "Dinner Set")
 
     stranger = login("Not The Host")
+    s, b = call("POST", "/events", dict(ev, title="Unauthorized cover"), stranger["token"])
+    check("another user cannot attach someone else's upload", bool(uploaded_url) and s == 403, (s, b))
+    s, stranger_event = call("POST", "/events", dict(ev, title="Other event", coverUrl=None), stranger["token"])
+    if s == 201:
+        s, b = call("POST", f"/events/{stranger_event['id']}/gifts", {"gifts": [dict(gift("Photo", 1000), imageUrl=uploaded_url)]}, stranger["token"])
+        check("another user cannot use someone else's gift photo", bool(uploaded_url) and s == 403, (s, b))
+    else:
+        check("another user cannot use someone else's gift photo", False, (s, stranger_event))
     s, _ = call("GET", f"/events/{eid}", token=stranger["token"])
     check("other user cannot read host event -> 403", s == 403, s)
     s, _ = call("POST", f"/events/{eid}/gifts", {"gifts": [gift("Hack", 100)]}, stranger["token"])
@@ -239,6 +288,7 @@ def main():
         check("guest opens published registry", False, (s, reg))
         return finish("stopped early: guest cannot open the registry")
     check("guest opens published registry", s == 200 and reg["title"] == ev["title"] and reg["host"] is False and len(reg["gifts"]) == 3, (s, reg))
+    check("guest sees cover and gift image URLs", bool(uploaded_url) and reg.get("coverUrl") == uploaded_url and by_title(reg["gifts"], "Refrigerator").get("imageUrl") == uploaded_url, reg)
     check("all gifts start AVAILABLE", all(g["status"] == "AVAILABLE" for g in reg["gifts"]), reg["gifts"])
     s, _ = call("GET", f"/registries/{code.upper()}", token=g2["token"])
     check("registry code is case-insensitive", s == 200, s)

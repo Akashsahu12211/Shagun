@@ -11,6 +11,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.repository.query.Param;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
+    boolean existsByCoverUrl(String coverUrl);
     Optional<Event> findByCode(String code);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

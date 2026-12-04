@@ -10,6 +10,7 @@ import com.shagun.gift.GiftRepository;
 import com.shagun.user.User;
 import com.shagun.user.UserRepository;
 import com.shagun.notification.NotificationService;
+import com.shagun.upload.UploadService;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,19 +25,22 @@ public class EventService {
     private final GiftRepository gifts;
     private final AppProperties props;
     private final NotificationService notifications;
+    private final UploadService uploads;
 
-    public EventService(EventRepository events, UserRepository users, GiftRepository gifts, AppProperties props, NotificationService notifications) {
+    public EventService(EventRepository events, UserRepository users, GiftRepository gifts, AppProperties props, NotificationService notifications, UploadService uploads) {
         this.events = events;
         this.users = users;
         this.gifts = gifts;
         this.props = props;
         this.notifications = notifications;
+        this.uploads = uploads;
     }
 
     @Transactional
     public EventResponse create(long hostId, EventRequest req) {
         User host = users.findById(hostId).orElseThrow(() -> ApiException.unauthorized("Account not found"));
         Event e = new Event(host, EventCodeGenerator.generate(req.title(), events::existsByCode));
+        uploads.requireOwnedIfLocal(hostId, req.coverUrl());
         apply(e, req);
         return EventResponse.from(events.save(e), 0);
     }
@@ -68,6 +72,7 @@ public class EventService {
         if (isClosed(e)) {
             throw ApiException.conflict("REGISTRY_CLOSED", "This registry is closed");
         }
+        uploads.requireOwnedIfLocal(hostId, req.coverUrl());
         apply(e, req);
         notifications.notifyEventGuests(eventId, "The host updated " + e.getTitle());
         return EventResponse.from(e, gifts.countByEventId(eventId));
@@ -172,6 +177,7 @@ public class EventService {
         e.setEventDate(r.eventDate());
         e.setCity(r.city().trim());
         e.setMessage(r.message() == null || r.message().isBlank() ? null : r.message().trim());
+        e.setCoverUrl(r.coverUrl() == null || r.coverUrl().isBlank() ? null : r.coverUrl().trim());
         e.setVisibility(r.visibility() == null ? Visibility.ANYONE_WITH_LINK : r.visibility());
     }
 }

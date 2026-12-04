@@ -32,8 +32,12 @@ services:
       DB_USER: root
       DB_PASSWORD: root
       SPRING_PROFILES_ACTIVE: dev
+      UPLOAD_DIRECTORY: /app/uploads
+    volumes:
+      - shagun-upload-data:/app/uploads
     ports:
       - "8080:8080"
 
 volumes:
   shagun-mysql-data:
+  shagun-upload-data:

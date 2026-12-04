@@ -1,6 +1,10 @@
 spring:
   application:
     name: shagun-api
+  servlet:
+    multipart:
+      max-file-size: 3MB
+      max-request-size: 4MB
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   datasource:

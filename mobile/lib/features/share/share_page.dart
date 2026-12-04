@@ -13,8 +13,10 @@ import 'package:shagun/core/utils/meta.dart';
 import 'package:shagun/core/widgets/states.dart';
 import 'package:shagun/core/widgets/step_header.dart';
 import 'package:shagun/core/widgets/ui.dart';
+import 'package:shagun/core/widgets/gift_art.dart';
 import 'package:shagun/features/events/event_models.dart';
 import 'package:shagun/features/events/event_repository.dart';
+import 'package:shagun/features/share/qr_card.dart';
 
 /// Step 4: share the registry code / QR on WhatsApp.
 class SharePage extends ConsumerWidget {
@@ -75,7 +77,7 @@ class SharePage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(occasionOf(e.occasion).emoji, style: const TextStyle(fontSize: 30)),
+                    GiftArt(category: 'OTHER', emoji: occasionOf(e.occasion).emoji, imageUrl: e.coverUrl, size: 58, radius: 14),
                     const SizedBox(height: 6),
                     Text(e.title, style: AppTheme.display(17)),
                     const SizedBox(height: 4),
@@ -110,6 +112,8 @@ class SharePage extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 8),
+        _DownloadQrButton(event: e, share: s),
         const SizedBox(height: 22),
         PrimaryButton(label: 'Share on WhatsApp', icon: Icons.send_rounded, color: AppColors.whatsappDark, onPressed: () => _whatsapp(context, s.message)),
         const SizedBox(height: 10),
@@ -128,4 +132,45 @@ class SharePage extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _DownloadQrButton extends StatefulWidget {
+  const _DownloadQrButton({required this.event, required this.share});
+  final EventModel event;
+  final ShareInfo share;
+
+  @override
+  State<_DownloadQrButton> createState() => _DownloadQrButtonState();
+}
+
+class _DownloadQrButtonState extends State<_DownloadQrButton> {
+  bool _saving = false;
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      final bytes = await renderRegistryQrCard(
+        title: widget.event.title,
+        details: '${formatDate(widget.event.eventDate)} • ${widget.event.city}',
+        code: widget.share.code,
+        qrData: widget.share.qrData,
+      );
+      final saved = await const QrCardSaver().save(bytes);
+      if (mounted && saved) showMessage(context, 'QR card saved');
+    } catch (_) {
+      if (mounted) showMessage(context, 'Could not save the QR card. Please try again.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerRight,
+    child: TextButton.icon(
+      onPressed: _saving ? null : _save,
+      icon: const Icon(Icons.download_rounded),
+      label: Text(_saving ? 'Preparing QR card…' : 'Download QR card'),
+    ),
+  );
 }

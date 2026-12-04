@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shagun/core/theme/app_colors.dart';
 import 'package:shagun/core/utils/meta.dart';
+import 'package:shagun/core/config/env.dart';
+
+String resolvePhotoUrl(String url) => url.startsWith('/files/') ? Uri.parse(Env.apiBaseUrl).resolve(url).toString() : url;
 
 const _tints = {
   'ELECTRONICS': Color(0xFFE8EEFB),
@@ -38,7 +41,7 @@ class GiftArt extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: Image.network(
-        url,
+        resolvePhotoUrl(url),
         width: size,
         height: size,
         fit: BoxFit.cover,

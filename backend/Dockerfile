@@ -9,6 +9,7 @@ RUN mvn -B -q -DskipTests package
 FROM eclipse-temurin:21-jre
 RUN useradd --system --uid 1001 --no-create-home shagun
 WORKDIR /app
+RUN mkdir -p /app/uploads && chown 1001:1001 /app/uploads
 COPY --from=build /src/target/shagun-api-0.1.0.jar app.jar
 USER shagun
 EXPOSE 8080

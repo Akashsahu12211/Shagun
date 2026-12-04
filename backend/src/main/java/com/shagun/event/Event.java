@@ -38,6 +38,9 @@ public class Event extends BaseEntity {
     @Column(length = 200)
     private String message;
 
+    @Column(name = "cover_url", length = 1000)
+    private String coverUrl;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Visibility visibility = Visibility.ANYONE_WITH_LINK;
@@ -65,6 +68,8 @@ public class Event extends BaseEntity {
     public void setCity(String city) { this.city = city; }
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
+    public String getCoverUrl() { return coverUrl; }
+    public void setCoverUrl(String coverUrl) { this.coverUrl = coverUrl; }
     public Visibility getVisibility() { return visibility; }
     public void setVisibility(Visibility visibility) { this.visibility = visibility; }
     public EventStatus getStatus() { return status; }

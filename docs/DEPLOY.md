@@ -8,6 +8,10 @@ An allow-list is **not identity verification**: anyone who knows an allowed phon
 
 The deployment recipe, database backups and uploads configuration remain to be completed.
 
+### Photo storage
+
+`UPLOAD_DIRECTORY` selects a writable persistent directory for processed images (default `./uploads` relative to the backend working directory). `UPLOAD_DAILY_LIMIT` sets the number of successful uploads per account per UTC day (default 30). The local full Docker Compose profile uses the `shagun-upload-data` volume at `/app/uploads`. Preserve and back up this volume together with the database; deleting or replacing either without the other can leave broken image links. Image URLs under `/files/` are publicly readable to anyone who has the URL and are cached for up to a year; avoid storing sensitive photos. Unused tracked uploads older than two days are removed by a nightly job, in batches of up to 100. Local disk is per server; a multi-instance deployment needs shared persistent storage or a different `FileStorage` implementation.
+
 ### Local staging smoke test (PowerShell)
 
 Use an isolated MySQL database and test accounts only. Do not run these commands against an existing production database. Set `DB_URL` to its JDBC URL and `DB_USER`/`DB_PASSWORD` to the account created for that database. Set a strong, unique `JWT_SECRET` through your secret manager; do not commit it or paste it into logs.
