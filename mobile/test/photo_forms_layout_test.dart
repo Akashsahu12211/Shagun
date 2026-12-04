@@ -18,7 +18,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(ProviderScope(child: MaterialApp(
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)), child: child!),
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)), child: child!),
         home: page.value,
       )));
       await tester.pumpAndSettle();

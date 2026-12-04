@@ -65,7 +65,10 @@ public class ImageProcessor {
             } finally {
                 reader.dispose();
             }
-        } catch (IOException | IllegalArgumentException ex) {
+        } catch (IOException ex) {
+            throw invalid();
+        } catch (RuntimeException ex) {
+            if (ex instanceof ApiException api) throw api;
             throw invalid();
         }
     }

@@ -78,4 +78,17 @@ class ImageProcessorTest {
         java.nio.ByteBuffer.wrap(png, 29, 4).putInt((int) crc.getValue());
         assertThrows(ApiException.class, () -> processor.process(png));
     }
+
+    @Test
+    void malformedWebpDoesNotLeakDecoderExceptions() {
+        byte[] valid = java.util.Base64.getDecoder().decode("UklGRjIAAABXRUJQVlA4ICYAAABwAQCdASoDAAIAAUAmJaACdAGIQAD+9wpng/+Wf/7Lf9lvCAAAAA==");
+        java.util.Random random = new java.util.Random(42);
+        for (int i = 0; i < 20; i++) {
+            byte[] damaged = valid.clone();
+            int offset = 12 + random.nextInt(damaged.length - 12);
+            damaged[offset] ^= (byte) (1 << random.nextInt(8));
+            try { processor.process(damaged); }
+            catch (ApiException expected) { /* malformed files are rejected as client errors */ }
+        }
+    }
 }
