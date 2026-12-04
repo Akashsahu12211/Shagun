@@ -182,6 +182,38 @@ def main():
     s2, _ = call("POST", "/auth/refresh", {"refreshToken": t2["refresh"]})
     check("logout revokes refresh token", s == 204 and s2 == 401, (s, s2))
 
+    first = login("Session Owner")
+    call("POST", "/auth/otp/request", {"mobile": first["mobile"]})
+    s, second = call("POST", "/auth/otp/verify", {"mobile": first["mobile"], "otp": OTP})
+    check("second device can log in to the same account", s == 200 and bool(second.get("accessToken")), s)
+    s, _ = call("POST", "/me/logout-all", token=first["token"])
+    access1, _ = call("GET", "/me", token=first["token"])
+    access2, _ = call("GET", "/me", token=second["accessToken"])
+    refresh1, _ = call("POST", "/auth/refresh", {"refreshToken": first["refresh"]})
+    refresh2, _ = call("POST", "/auth/refresh", {"refreshToken": second["refreshToken"]})
+    check("logout all invalidates both devices' access and refresh tokens", s == 204 and [access1, access2, refresh1, refresh2] == [401, 401, 401, 401], (s, access1, access2, refresh1, refresh2))
+    call("POST", "/auth/otp/request", {"mobile": first["mobile"]})
+    s, fresh = call("POST", "/auth/otp/verify", {"mobile": first["mobile"], "otp": OTP})
+    fresh_me, _ = call("GET", "/me", token=fresh.get("accessToken"))
+    check("account can log in again after logout all", s == 200 and fresh_me == 200, (s, fresh_me))
+
+    race_user = login("Race Owner")
+    barrier = threading.Barrier(2)
+    outcome = {}
+    def logout_race():
+        barrier.wait()
+        outcome['logout'] = call("POST", "/me/logout-all", token=race_user['token'])[0]
+    def refresh_race():
+        barrier.wait()
+        outcome['refresh'] = call("POST", "/auth/refresh", {"refreshToken": race_user['refresh']})
+    race_threads = [threading.Thread(target=logout_race), threading.Thread(target=refresh_race)]
+    for thread in race_threads: thread.start()
+    for thread in race_threads: thread.join()
+    race_status, race_body = outcome['refresh']
+    new_access = call("GET", "/me", token=race_body['accessToken'])[0] if race_status == 200 else 401
+    new_refresh = call("POST", "/auth/refresh", {"refreshToken": race_body['refreshToken']})[0] if race_status == 200 else 401
+    check("logout all serializes with refresh", outcome['logout'] == 204 and race_status in (200, 401) and new_access == 401 and new_refresh == 401, (outcome['logout'], race_status, new_access, new_refresh))
+
     # ------------------------------------------------------------------ profile
     host = login()
     s, b = call("PUT", "/me", {"name": "R"}, host["token"])

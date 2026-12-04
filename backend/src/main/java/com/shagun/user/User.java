@@ -13,6 +13,8 @@ public class User extends BaseEntity {
 
     @Column(length = 100)
     private String name;
+    @Column(name = "token_version", nullable = false)
+    private long tokenVersion;
 
     protected User() {}
 
@@ -22,6 +24,8 @@ public class User extends BaseEntity {
 
     public String getMobile() { return mobile; }
     public String getName() { return name; }
+    public long getTokenVersion() { return tokenVersion; }
+    public void invalidateSessions() { tokenVersion++; }
     public void setName(String name) { this.name = name; }
     public boolean isProfileComplete() { return name != null && !name.isBlank(); }
 

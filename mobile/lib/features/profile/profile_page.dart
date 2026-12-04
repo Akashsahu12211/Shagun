@@ -68,6 +68,26 @@ class ProfilePage extends ConsumerWidget {
           const SizedBox(height: 12),
           AppCard(
             onTap: () async {
+              final ok = await confirmDialog(context, title: 'Log out on all devices?',
+                message: 'You will need to log in again on this device and every other device.',
+                confirmLabel: 'Log out everywhere', danger: true);
+              if (!ok || !context.mounted) return;
+              try {
+                await ref.read(authControllerProvider.notifier).logoutAll();
+              } catch (e) {
+                if (context.mounted) showMessage(context, ApiFailure.from(e).message, error: true);
+              }
+            },
+            child: const Row(children: [
+              Icon(Icons.phonelink_erase_rounded, color: AppColors.plum),
+              SizedBox(width: 14),
+              Expanded(child: Text('Log out on all devices', style: TextStyle(fontWeight: FontWeight.w600))),
+              Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            onTap: () async {
               final ok = await confirmDialog(context, title: 'Log out?', message: 'You will need your mobile number and an OTP to log in again.', confirmLabel: 'Log out', danger: true);
               if (ok) await ref.read(authControllerProvider.notifier).logout();
             },
