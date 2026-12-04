@@ -40,7 +40,7 @@ public class EventService {
 
     @Transactional(readOnly = true)
     public List<EventResponse> mine(long hostId, int page, int size) {
-        List<Event> list = events.findByHostIdOrderByCreatedAtDesc(hostId, PageRequest.of(Paging.page(page), Paging.size(size)));
+        List<Event> list = events.findByHostIdAndStatusNotOrderByCreatedAtDesc(hostId, EventStatus.DELETED, PageRequest.of(Paging.page(page), Paging.size(size)));
         Map<Long, Long> counts = new HashMap<>();
         if (!list.isEmpty()) {
             for (Object[] row : gifts.countByEventIds(list.stream().map(Event::getId).toList())) {
@@ -58,20 +58,50 @@ public class EventService {
 
     @Transactional
     public EventResponse update(long hostId, long eventId, EventRequest req) {
-        Event e = requireHostEvent(hostId, eventId);
+        Event e = events.findForUpdate(eventId).orElseThrow(() -> ApiException.notFound("Event not found"));
+        if (!e.isHost(hostId)) {
+            throw ApiException.forbidden("This event belongs to someone else");
+        }
+        if (isClosed(e)) {
+            throw ApiException.conflict("REGISTRY_CLOSED", "This registry is closed");
+        }
         apply(e, req);
         return EventResponse.from(e, gifts.countByEventId(eventId));
     }
 
     @Transactional
     public EventResponse publish(long hostId, long eventId) {
-        Event e = requireHostEvent(hostId, eventId);
+        Event e = events.findForUpdate(eventId).orElseThrow(() -> ApiException.notFound("Event not found"));
+        if (!e.isHost(hostId)) {
+            throw ApiException.forbidden("This event belongs to someone else");
+        }
+        if (isClosed(e)) {
+            throw ApiException.conflict("REGISTRY_CLOSED", "This registry is closed");
+        }
         long count = gifts.countByEventId(eventId);
         if (count == 0) {
             throw ApiException.badRequest("NO_GIFTS", "Add at least one gift before sharing your registry");
         }
         e.setStatus(EventStatus.PUBLISHED);
         return EventResponse.from(e, count);
+    }
+
+    @Transactional
+    public EventResponse archive(long hostId, long eventId) {
+        Event e = events.findForUpdate(eventId).orElseThrow(() -> ApiException.notFound("Event not found"));
+        if (!e.isHost(hostId)) {
+            throw ApiException.forbidden("This event belongs to someone else");
+        }
+        if (e.getStatus() == EventStatus.DELETED) throw ApiException.notFound("Event not found");
+        e.setStatus(EventStatus.ARCHIVED);
+        return EventResponse.from(e, gifts.countByEventId(eventId));
+    }
+
+    @Transactional
+    public void delete(long hostId, long eventId) {
+        Event e = events.findForUpdate(eventId).orElseThrow(() -> ApiException.notFound("Event not found"));
+        if (!e.isHost(hostId)) throw ApiException.forbidden("This event belongs to someone else");
+        e.setStatus(EventStatus.DELETED);
     }
 
     @Transactional(readOnly = true)
@@ -91,12 +121,16 @@ public class EventService {
         if (!e.isHost(hostId)) {
             throw ApiException.forbidden("This event belongs to someone else");
         }
+        if (e.getStatus() == EventStatus.DELETED) throw ApiException.notFound("Event not found");
         return e;
     }
 
     /** Guest view access rule: host always; others only for published, link-shared registries. */
     public Event requireViewable(String code, long viewerId) {
         Event e = events.findByCode(code).orElseThrow(() -> ApiException.notFound("Registry not found"));
+        if (isClosed(e) && (!e.isHost(viewerId) || e.getStatus() == EventStatus.DELETED)) {
+            throw ApiException.conflict("REGISTRY_CLOSED", "This registry is closed");
+        }
         if (!e.isHost(viewerId) && !e.isSharedWithGuests()) {
             throw ApiException.notFound("Registry not found");
         }
@@ -104,9 +138,23 @@ public class EventService {
     }
 
     public void assertViewable(Event e, long viewerId) {
+        if (isClosed(e) && (!e.isHost(viewerId) || e.getStatus() == EventStatus.DELETED)) {
+            throw ApiException.conflict("REGISTRY_CLOSED", "This registry is closed");
+        }
         if (!e.isHost(viewerId) && !e.isSharedWithGuests()) {
             throw ApiException.notFound("Registry not found");
         }
+    }
+
+    /** Serialize new guest commitments with archive operations. */
+    public Event requireViewableForCommitment(long eventId, long viewerId) {
+        Event event = events.findForUpdate(eventId).orElseThrow(() -> ApiException.notFound("Registry not found"));
+        assertViewable(event, viewerId);
+        return event;
+    }
+
+    private static boolean isClosed(Event e) {
+        return e.getStatus() == EventStatus.ARCHIVED || e.getStatus() == EventStatus.DELETED;
     }
 
     private void apply(Event e, EventRequest r) {

@@ -26,6 +26,7 @@ class EventModel {
   final int giftCount;
 
   bool get isDraft => status == 'DRAFT';
+  bool get isArchived => status == 'ARCHIVED';
 
   factory EventModel.fromJson(Map<String, dynamic> j) => EventModel(
         id: (j['id'] as num).toInt(),

@@ -43,12 +43,12 @@ public class ContributionService {
     public GiftResponse contribute(long userId, long giftId, long amountInr, String message) {
         // Lock the gift row first: later reads in this transaction must see every committed change.
         Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
+        if (gift.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "This gift has already been received");
         User user = userService.require(userId);
         if (!user.isProfileComplete()) {
             throw ApiException.badRequest("PROFILE_INCOMPLETE", "Please add your name before contributing");
         }
-        Event event = gift.getEvent();
-        eventService.assertViewable(event, userId);
+        Event event = eventService.requireViewableForCommitment(gift.getEvent().getId(), userId);
         if (event.isHost(userId)) {
             throw ApiException.forbidden("You can't contribute to your own registry");
         }
@@ -78,9 +78,26 @@ public class ContributionService {
         return assembler.one(gift, userId);
     }
 
+    @Transactional(readOnly = true)
+    public String getMessage(long userId, long giftId) {
+        return contributions.findFirstByGiftIdAndUserIdAndStatus(giftId, userId, ContributionStatus.ACTIVE)
+                .orElseThrow(() -> ApiException.notFound("You have no active pledge for this gift")).getMessage();
+    }
+
+    @Transactional
+    public GiftResponse updateMessage(long userId, long giftId, String message) {
+        Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
+        Contribution contribution = contributions.findFirstByGiftIdAndUserIdAndStatus(giftId, userId, ContributionStatus.ACTIVE)
+                .orElseThrow(() -> ApiException.notFound("You have no active pledge for this gift"));
+        if (gift.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "The host has marked this gift as received");
+        contribution.setMessage(message == null || message.isBlank() ? null : message.trim());
+        return assembler.one(gift, userId);
+    }
+
     @Transactional
     public GiftResponse cancel(long userId, long giftId) {
         Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
+        if (gift.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "The host has marked this gift as received");
         User user = userService.require(userId);
         Contribution c = contributions.findFirstByGiftIdAndUserIdAndStatus(giftId, userId, ContributionStatus.ACTIVE)
                 .orElseThrow(() -> ApiException.notFound("You have no active pledge for this gift"));

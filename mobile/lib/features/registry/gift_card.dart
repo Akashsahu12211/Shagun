@@ -8,6 +8,7 @@ import 'package:shagun/features/gifts/gift_models.dart';
 
 /// Label + colours for a gift's state, shared by the registry grid and the detail page.
 (String, Color, Color) giftStatusStyle(Gift g) {
+  if (g.received) return ('Received', AppColors.successSoft, AppColors.success);
   if (g.reservedByMe) return ('Reserved by you', AppColors.successSoft, AppColors.success);
   if (g.myPledgeInr != null) return ('You pledged ${rupees(g.myPledgeInr!)}', AppColors.successSoft, AppColors.success);
   switch (g.status) {
@@ -46,7 +47,7 @@ class GiftCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, bg, fg) = giftStatusStyle(gift);
     final canReserve = !isHost && gift.isAvailable && !gift.reservedByMe;
-    final canContribute = !isHost && gift.status == 'FUNDING' && gift.myPledgeInr == null;
+    final canContribute = !isHost && !gift.received && gift.status == 'FUNDING' && gift.myPledgeInr == null;
     Widget art = GiftArt(category: gift.category, emoji: gift.emoji, imageUrl: gift.imageUrl, size: 96, radius: 14);
     if (heroTag != null) art = Hero(tag: heroTag!, child: art);
 

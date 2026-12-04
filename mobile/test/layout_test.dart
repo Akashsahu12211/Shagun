@@ -44,6 +44,13 @@ Future<void> _pump(WidgetTester tester, Size size, double textScale, Widget chil
 }
 
 void main() {
+  test('received gifts show received status and are not available', () {
+    const gift = Gift(id: 99, title: 'Gift', category: 'HOME', priority: 'HIGH', priceInr: 500,
+        quantity: 1, allowContributions: true, status: 'RESERVED', reservedCount: 1,
+        pledgedInr: 0, contributorCount: 0, fundedPercent: 0, reservedByMe: true, received: true);
+    expect(gift.isAvailable, isFalse);
+    expect(giftStatusStyle(gift).$1, 'Received');
+  });
   const sizes = <String, Size>{'small 320x640': Size(320, 640), 'normal 360x800': Size(360, 800), 'large 412x915': Size(412, 915)};
   const scales = [1.0, 1.3];
 

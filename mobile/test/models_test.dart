@@ -3,6 +3,18 @@ import 'package:shagun/features/gifts/gift_models.dart';
 import 'package:shagun/features/registry/registry_models.dart';
 
 void main() {
+  test('host can sort gifts by priority and price without mutating source', () {
+    Gift gift(int id, String priority, int price) => Gift(
+      id: id, title: 'Gift $id', category: 'HOME', priority: priority, priceInr: price,
+      quantity: 1, allowContributions: true, status: 'AVAILABLE', reservedCount: 0,
+      pledgedInr: 0, contributorCount: 0, fundedPercent: 0, reservedByMe: false,
+    );
+    final gifts = [gift(1, 'LOW', 100), gift(2, 'HIGH', 900), gift(3, 'MEDIUM', 500)];
+    expect(sortGifts(gifts, GiftSort.priority).map((g) => g.id), [2, 3, 1]);
+    expect(sortGifts(gifts, GiftSort.priceLow).map((g) => g.id), [1, 3, 2]);
+    expect(sortGifts(gifts, GiftSort.priceHigh).map((g) => g.id), [2, 3, 1]);
+    expect(gifts.map((g) => g.id), [1, 2, 3]);
+  });
   test('JoinedRegistry parses the API response', () {
     final r = JoinedRegistry.fromJson({
       'code': 'rahul-priya-7k2m',

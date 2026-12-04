@@ -53,6 +53,9 @@ public class Gift extends BaseEntity {
     @Column(name = "allow_contributions", nullable = false)
     private boolean allowContributions = true;
 
+    @Column(nullable = false)
+    private boolean received = false;
+
     protected Gift() {}
 
     public Gift(Event event) {
@@ -82,4 +85,6 @@ public class Gift extends BaseEntity {
     public void setHostNote(String hostNote) { this.hostNote = hostNote; }
     public boolean isAllowContributions() { return allowContributions; }
     public void setAllowContributions(boolean allowContributions) { this.allowContributions = allowContributions; }
+    public boolean isReceived() { return received; }
+    public void setReceived(boolean received) { this.received = received; }
 }

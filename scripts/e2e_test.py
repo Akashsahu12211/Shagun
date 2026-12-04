@@ -321,6 +321,43 @@ def main():
     s, com = call("GET", f"/events/{eid}/commitments", token=host["token"])
     check("host sees every reservation and pledge with guest name + mobile", s == 200 and len(com) == 5 and all(c["guestMobile"].startswith("+91") for c in com), (s, com))
     check("host sees the guests' messages", any(c.get("message") == "Congratulations!" for c in com) and any(c.get("message") == "Two for you" for c in com), com)
+    s, b = call("PUT", f"/gifts/{B['id']}/reservations/message", {"message": "Updated reservation"}, g1["token"])
+    check("guest can edit own reservation message", s == 200, (s, b))
+    s, b = call("PUT", f"/gifts/{C['id']}/contributions/message", {"message": "Updated pledge"}, g1["token"])
+    check("guest can edit own pledge message", s == 200, (s, b))
+    s, b = call("GET", f"/gifts/{B['id']}/reservations/message", token=g1["token"])
+    check("guest can read own reservation message", s == 200 and b.get("message") == "Updated reservation", (s, b))
+    s, b = call("GET", f"/gifts/{C['id']}/contributions/message", token=g1["token"])
+    check("guest can read own pledge message", s == 200 and b.get("message") == "Updated pledge", (s, b))
+    s, b = call("PUT", f"/gifts/{C['id']}/contributions/message", {"message": "x" * 301}, g1["token"])
+    check("edited message length is validated", s == 400, (s, b))
+    outsider = login("Outsider")
+    s, b = call("GET", f"/gifts/{B['id']}/reservations/message", token=outsider["token"])
+    check("another guest cannot read reservation message", s == 404, (s, b))
+    s, b = call("PUT", f"/gifts/{B['id']}/reservations/message", {"message": "Not mine"}, outsider["token"])
+    check("another guest cannot edit reservation message", s == 404, (s, b))
+    s, b = call("PUT", f"/gifts/{C['id']}/contributions/message", {"message": "Not mine"}, outsider["token"])
+    check("another guest cannot edit pledge message", s == 404, (s, b))
+    s, com = call("GET", f"/events/{eid}/commitments", token=host["token"])
+    check("host sees updated commitment messages", s == 200 and any(c.get("message") == "Updated reservation" for c in com) and any(c.get("message") == "Updated pledge" for c in com), (s, com))
+    s, b = call("PUT", f"/events/{eid}/gifts/{A['id']}/received", {"received": True}, outsider["token"])
+    check("guest cannot mark gift received", s == 403, (s, b))
+    s, b = call("PUT", f"/events/{eid}/gifts/{A['id']}/received", {"received": True}, host["token"])
+    check("host marks reserved gift received", s == 200 and b.get("received") is True, (s, b))
+    s, b = call("PUT", f"/gifts/{A['id']}/reservations/message", {"message": "Changed after receipt"}, g2["token"])
+    check("received reservation message cannot be edited", s == 409 and b.get("code") == "GIFT_RECEIVED", (s, b))
+    s, b = call("PUT", f"/events/{eid}/gifts/{A['id']}/received", {"received": False}, host["token"])
+    check("host can undo reserved gift receipt", s == 200 and b.get("received") is False, (s, b))
+    s, b = call("PUT", f"/events/{eid}/gifts/{C['id']}/received", {"received": True}, host["token"])
+    check("host marks fully funded gift received", s == 200 and b.get("received") is True, (s, b))
+    s, b = call("PUT", f"/gifts/{C['id']}/contributions/message", {"message": "Changed after receipt"}, g1["token"])
+    check("received pledge message cannot be edited", s == 409 and b.get("code") == "GIFT_RECEIVED", (s, b))
+    s, b = call("DELETE", f"/gifts/{C['id']}/contributions", token=g1["token"])
+    check("received gift pledge cannot be withdrawn", s == 409 and b.get("code") == "GIFT_RECEIVED", (s, b))
+    s, b = call("GET", f"/registries/{code}/gifts/{C['id']}", token=g1["token"])
+    check("guest can see gift was received", s == 200 and b.get("received") is True, (s, b))
+    s, b = call("PUT", f"/events/{eid}/gifts/{C['id']}/received", {"received": False}, host["token"])
+    check("host can undo received status", s == 200 and b.get("received") is False, (s, b))
 
     # ------------------------------------------------------------------ host edits vs guest commitments
     s, b = call("PUT", f"/events/{eid}/gifts/{C['id']}", gift("Dinner Set", 3000), host["token"])
@@ -342,10 +379,22 @@ def main():
 
     # private events
     s, pev = call("POST", "/events", dict(ev, title="Secret Party", visibility="PRIVATE"), host["token"])
-    call("POST", f"/events/{pev['id']}/gifts", {"gifts": [gift("Secret", 1000)]}, host["token"])
+    _, private_gifts = call("POST", f"/events/{pev['id']}/gifts", {"gifts": [gift("Secret", 1000)]}, host["token"])
     call("POST", f"/events/{pev['id']}/publish", token=host["token"])
     s, _ = call("GET", f"/registries/{pev['code']}", token=g1["token"])
     check("PRIVATE registry hidden from guests even when published -> 404", s == 404, s)
+    s, b = call("PUT", f"/events/{pev['id']}", dict(ev, title="Secret Party", visibility="ANYONE_WITH_LINK"), g1["token"])
+    check("guest cannot change registry visibility", s == 403, (s, b))
+    s, b = call("PUT", f"/events/{pev['id']}", dict(ev, title="Secret Party", visibility="ANYONE_WITH_LINK"), host["token"])
+    check("host can make registry visible", s == 200 and b.get("visibility") == "ANYONE_WITH_LINK", (s, b))
+    s, b = call("GET", f"/registries/{pev['code']}", token=g1["token"])
+    check("guest can open newly visible registry", s == 200, (s, b))
+    s, b = call("PUT", f"/events/{pev['id']}", dict(ev, title="Secret Party", visibility="PRIVATE"), host["token"])
+    check("host can make registry private again", s == 200 and b.get("visibility") == "PRIVATE", (s, b))
+    s, b = call("GET", f"/registries/{pev['code']}", token=g1["token"])
+    check("previous guest cannot open registry after privacy change", s == 404, (s, b))
+    s, b = call("POST", f"/gifts/{private_gifts[0]['id']}/reservations", {}, g1["token"])
+    check("guest cannot reserve using a known gift id after privacy change", s == 404, (s, b))
 
     # ------------------------------------------------------------------ v2: joined registries, paging, ops headers
     s, jr = call("GET", "/me/registries", token=g1["token"])
@@ -401,6 +450,72 @@ def main():
     s, fg = call("GET", f"/registries/{code}/gifts/{fund['id']}", token=host["token"])
     check("CONCURRENCY: 10 pledges of Rs.500 on a Rs.1000 gift -> max 2 accepted, never overfunded", out_f.count(200) == 2 and fg["pledgedInr"] == 1000, (out_f, fg))
 
+    s, b = call("POST", f"/events/{eid}/archive", {}, g1["token"])
+    check("guest cannot archive host registry", s == 403, (s, b))
+    s, extra = call("POST", f"/events/{eid}/gifts", {"gifts": [gift("Archive Race", 1200)]}, host["token"])
+    archive_gift = by_title(extra, "Archive Race")
+    s, b = call("PUT", f"/events/{eid}/gifts/{archive_gift['id']}/received", {"received": True}, host["token"])
+    check("unreserved gift cannot be marked received", s == 409 and b.get("code") == "GIFT_NOT_COMPLETE", (s, b))
+    race_results = [None, None]
+    barrier = threading.Barrier(2)
+
+    def racing_archive():
+        barrier.wait()
+        race_results[0] = call("POST", f"/events/{eid}/archive", {}, host["token"])[0]
+
+    def racing_reserve():
+        barrier.wait()
+        race_results[1] = call("POST", f"/gifts/{archive_gift['id']}/reservations", {}, g1["token"])[0]
+
+    archive_threads = [threading.Thread(target=racing_archive), threading.Thread(target=racing_reserve)]
+    [thread.start() for thread in archive_threads]
+    [thread.join() for thread in archive_threads]
+    check("CONCURRENCY: archive and reservation serialize without errors", race_results[0] == 200 and race_results[1] in (200, 409), race_results)
+    s, b = call("POST", f"/events/{eid}/archive", {}, host["token"])
+    check("host archives registry", s == 200 and b.get("status") == "ARCHIVED", (s, b))
+    s, b = call("GET", f"/registries/{code}", token=g1["token"])
+    check("guest sees closed registry", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
+    s, b = call("POST", f"/gifts/{race['id']}/reservations", {}, g1["token"])
+    check("closed registry rejects new reservations", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
+    s, b = call("POST", f"/gifts/{fund['id']}/contributions", {"amountInr": 100}, g1["token"])
+    check("closed registry rejects new pledges", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
+    s, b = call("POST", f"/events/{eid}/publish", {}, host["token"])
+    check("archived registry cannot be republished", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
+    s, b = call("DELETE", f"/events/{eid}", token=g1["token"])
+    check("guest cannot delete host registry", s == 403, (s, b))
+    s, b = call("DELETE", f"/events/{eid}", token=host["token"])
+    check("host can soft-delete registry", s == 204, (s, b))
+    s, events_after = call("GET", "/events/mine?size=100", token=host["token"])
+    check("deleted registry is hidden from host list", s == 200 and all(e['id'] != eid for e in events_after), (s, events_after))
+    s, b = call("GET", f"/events/{eid}", token=host["token"])
+    check("deleted registry cannot be reopened by host", s == 404, (s, b))
+    s, b = call("GET", f"/registries/{code}", token=g1["token"])
+    check("guest sees deleted registry is closed", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
+    s, b = call("POST", f"/events/{eid}/archive", {}, host["token"])
+    check("deleted registry cannot be restored by archiving", s == 404, (s, b))
+    s, picks_after = call("GET", "/me/gifts", token=g1["token"])
+    check("soft delete preserves guest commitment history", s == 200 and any(p['giftId'] == B['id'] for p in picks_after), (s, picks_after))
+    _, deletion_event = call("POST", "/events", dict(ev, title="Delete race"), host["token"])
+    delete_id = deletion_event['id']
+    _, deletion_gifts = call("POST", f"/events/{delete_id}/gifts", {"gifts": [gift("Delete Race Gift", 1500)]}, host["token"])
+    call("POST", f"/events/{delete_id}/publish", token=host["token"])
+    delete_race = [None, None]
+    barrier = threading.Barrier(2)
+
+    def racing_delete():
+        barrier.wait()
+        delete_race[0] = call("DELETE", f"/events/{delete_id}", token=host["token"])[0]
+
+    def racing_delete_reserve():
+        barrier.wait()
+        delete_race[1] = call("POST", f"/gifts/{deletion_gifts[0]['id']}/reservations", {}, g1["token"])[0]
+
+    threads = [threading.Thread(target=racing_delete), threading.Thread(target=racing_delete_reserve)]
+    [thread.start() for thread in threads]
+    [thread.join() for thread in threads]
+    check("CONCURRENCY: delete and reservation serialize", delete_race[0] == 204 and delete_race[1] in (200, 409), delete_race)
+    s, b = call("POST", f"/gifts/{deletion_gifts[0]['id']}/reservations", {}, g2["token"])
+    check("deleted registry blocks later reservations", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
     return finish()
 
 

@@ -1,3 +1,19 @@
+enum GiftSort { priority, priceLow, priceHigh }
+
+List<Gift> sortGifts(List<Gift> gifts, GiftSort sort) {
+  final result = List<Gift>.of(gifts);
+  const priority = {'HIGH': 0, 'MEDIUM': 1, 'LOW': 2};
+  result.sort((a, b) {
+    final comparison = switch (sort) {
+      GiftSort.priority => (priority[a.priority] ?? 3).compareTo(priority[b.priority] ?? 3),
+      GiftSort.priceLow => a.priceInr.compareTo(b.priceInr),
+      GiftSort.priceHigh => b.priceInr.compareTo(a.priceInr),
+    };
+    return comparison != 0 ? comparison : a.id.compareTo(b.id);
+  });
+  return result;
+}
+
 class Gift {
   const Gift({
     required this.id,
@@ -19,6 +35,7 @@ class Gift {
     this.emoji,
     this.hostNote,
     this.myPledgeInr,
+    this.received = false,
   });
 
   final int id;
@@ -40,9 +57,10 @@ class Gift {
   final int fundedPercent;
   final bool reservedByMe;
   final int? myPledgeInr;
+  final bool received;
 
   int get remainingInr => (priceInr - pledgedInr).clamp(0, priceInr).toInt();
-  bool get isAvailable => status == 'AVAILABLE';
+  bool get isAvailable => status == 'AVAILABLE' && !received;
 
   factory Gift.fromJson(Map<String, dynamic> j) => Gift(
         id: (j['id'] as num).toInt(),
@@ -64,6 +82,7 @@ class Gift {
         fundedPercent: (j['fundedPercent'] as num).toInt(),
         reservedByMe: j['reservedByMe'] as bool,
         myPledgeInr: (j['myPledgeInr'] as num?)?.toInt(),
+        received: j['received'] as bool? ?? false,
       );
 }
 

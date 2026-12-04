@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shagun/features/gifts/gift_models.dart';
+import 'package:shagun/features/gifts/gift_repository.dart';
+import 'package:shagun/features/gifts/registry_builder_page.dart';
+
+void main() {
+  testWidgets('host sorting works on a small screen', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    tester.view.physicalSize = const Size(640, 1136);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Gift gift(int id, int price) => Gift(
+      id: id, title: 'Gift $id', category: 'HOME', priority: 'HIGH', priceInr: price,
+      quantity: 1, allowContributions: true, status: 'AVAILABLE', reservedCount: 0,
+      pledgedInr: 0, contributorCount: 0, fundedPercent: 0, reservedByMe: false,
+    );
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        eventGiftsProvider(1).overrideWith((ref) async => [gift(1, 900), gift(2, 100)]),
+        catalogProvider.overrideWith((ref) async => []),
+      ],
+      child: MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)), child: child!,
+        ),
+        home: const RegistryBuilderPage(eventId: 1),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your list (2)'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Priority').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Price: low to high').last);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Gift 2')).dy, lessThan(tester.getTopLeft(find.text('Gift 1')).dy));
+    expect(tester.takeException(), isNull);
+  });
+}

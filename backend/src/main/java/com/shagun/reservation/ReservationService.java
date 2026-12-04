@@ -41,12 +41,12 @@ public class ReservationService {
     public GiftResponse reserve(long userId, long giftId, String message) {
         // Lock the gift row first: later reads in this transaction must see every committed change.
         Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
+        if (gift.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "This gift has already been received");
         User user = userService.require(userId);
         if (!user.isProfileComplete()) {
             throw ApiException.badRequest("PROFILE_INCOMPLETE", "Please add your name before reserving a gift");
         }
-        Event event = gift.getEvent();
-        eventService.assertViewable(event, userId);
+        Event event = eventService.requireViewableForCommitment(gift.getEvent().getId(), userId);
         if (event.isHost(userId)) {
             throw ApiException.forbidden("You can't reserve gifts from your own registry");
         }
@@ -64,9 +64,26 @@ public class ReservationService {
         return assembler.one(gift, userId);
     }
 
+    @Transactional(readOnly = true)
+    public String getMessage(long userId, long giftId) {
+        return reservations.findFirstByGiftIdAndUserIdAndStatus(giftId, userId, ReservationStatus.ACTIVE)
+                .orElseThrow(() -> ApiException.notFound("You have no active reservation for this gift")).getMessage();
+    }
+
+    @Transactional
+    public GiftResponse updateMessage(long userId, long giftId, String message) {
+        Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
+        Reservation reservation = reservations.findFirstByGiftIdAndUserIdAndStatus(giftId, userId, ReservationStatus.ACTIVE)
+                .orElseThrow(() -> ApiException.notFound("You have no active reservation for this gift"));
+        if (gift.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "The host has marked this gift as received");
+        reservation.setMessage(clean(message));
+        return assembler.one(gift, userId);
+    }
+
     @Transactional
     public GiftResponse cancel(long userId, long giftId) {
         Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
+        if (gift.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "The host has marked this gift as received");
         User user = userService.require(userId);
         Reservation r = reservations.findFirstByGiftIdAndUserIdAndStatus(giftId, userId, ReservationStatus.ACTIVE)
                 .orElseThrow(() -> ApiException.notFound("You have no active reservation for this gift"));

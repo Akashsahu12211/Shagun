@@ -35,6 +35,10 @@ class GiftRepository {
   Future<void> delete(int eventId, int giftId) async {
     await _api.dio.delete('/events/$eventId/gifts/$giftId');
   }
+
+  Future<void> setReceived(int eventId, int giftId, bool received) async {
+    await _api.dio.put('/events/$eventId/gifts/$giftId/received', data: {'received': received});
+  }
 }
 
 final giftRepositoryProvider = Provider<GiftRepository>((ref) => GiftRepository(ref.watch(apiClientProvider)));
