@@ -6,7 +6,7 @@ Base: PR #2 (`fix/emulator-verification`, commit dec7bdf), which includes the un
 
 - [ ] Closed-beta safety: staging allow-list on OTP request and verification, production guard, tests and deployment documentation.
 - [ ] B1: host archive, received gifts, WhatsApp thanks, visibility, sorting and guest message editing.
-- [ ] B2: notifications and sender interface.
+- [x] B2: notifications and sender interface (in-app; no push provider configured).
 - [ ] B3: secure image upload, processing, storage and UI.
 - [ ] B4: Android deep links, post-login routing and hosting documentation/site.
 - [ ] B5: account deletion, logout everywhere, profile and legal pages.
@@ -56,3 +56,7 @@ B2 has started on `feature/notifications`: migration V5, notification entity/rep
 ## B2 notification implementation (4 December 2026)
 
 On `feature/notifications`, in-app notifications are stored transactionally for guest reservations, pledges and cancellations to hosts and for host gift/event edits and closure to affected guests. The API supports paged lists, unread count, marking one or all read, with per-user ownership checks. Home and dashboard have a bell; the list supports paging and opens host guest details or a guest gift/registry. Unread count refreshes every 30 seconds while the bell is mounted; no external push is configured. Hosts cannot remove a gift with active guest picks under existing rules. Automated verification: backend 20 tests, Flutter 24 tests, analyze passed with one pre-existing info, and three consecutive API E2E runs each TOTAL 153 PASSED 153 FAILED 0. On an isolated emulator app and database, host reservation badge/list/tap and guest gift-edit notification/tap reached the expected screens. Emulator screenshots are in `docs/screens/b2-*.png`. The later 30-second badge refresh and list pagination changes were tested by analyze/widget checks, but not separately exercised on the emulator. CI on this branch and full B2 integration review remain pending. B1 WhatsApp prefill remains for the user to test on a real phone.
+
+## B2 integration (4 December 2026)
+
+`feature/notifications` was merged into `release/1.0` at c4c2528. Feature CI 47328417227 and release CI 47328702992 both passed the backend job and Flutter stable/3.41.5 jobs. After the merge, backend tests (20), Flutter tests (24), analyze and API E2E (153/153) passed again locally. The emulator verified host and guest notification navigation; pagination and the 30-second refresh have not been manually exercised. These are in-app notifications, not device push notifications. B1 real-phone WhatsApp prefill remains to be checked by the user. Next feature is B3 photos and secure upload.
