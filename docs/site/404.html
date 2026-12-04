@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open a Shagun registry</title>
+  <style>
+    body{margin:0;background:#fff7ef;color:#30212c;font:16px system-ui,sans-serif}
+    main{max-width:30rem;margin:12vh auto;padding:2rem;text-align:center}
+    h1{font-family:Georgia,serif;color:#641b50;font-size:2.4rem}
+    p{line-height:1.6} a.button{display:block;padding:1rem;margin:1rem 0;border-radius:1rem;background:#641b50;color:white;text-decoration:none;font-weight:bold}
+    .code{font-weight:bold;overflow-wrap:anywhere}.muted{color:#766470}
+  </style>
+</head>
+<body><main>
+  <h1>Shagun ✦</h1>
+  <p>Someone has shared a gift registry with you.</p>
+  <p id="status" class="muted">Checking the registry link…</p>
+  <a class="button" id="open" hidden>Open Shagun</a>
+  <a href="https://play.google.com/store/apps/details?id=com.shagun.shagun">Get Shagun on Google Play</a>
+  <p class="muted">If the app is installed, you can also enter the registry code in Shagun.</p>
+</main><script>
+  const match = location.pathname.match(/^\/r\/([a-z0-9-]{4,40})\/?$/i);
+  const status = document.getElementById('status');
+  if (match) {
+    const code = match[1].toLowerCase();
+    status.textContent = 'Registry code: ' + code;
+    status.className = 'code';
+    const open = document.getElementById('open');
+    open.href = 'shagun://r/' + encodeURIComponent(code);
+    open.hidden = false;
+  } else {
+    status.textContent = 'This link does not contain a valid registry code.';
+  }
+</script></body></html>

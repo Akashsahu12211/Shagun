@@ -1,13 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shagun/core/router/app_router.dart';
+import 'package:shagun/core/router/registry_links.dart';
 import 'package:shagun/core/theme/app_theme.dart';
 
-class ShagunApp extends ConsumerWidget {
+class ShagunApp extends ConsumerStatefulWidget {
   const ShagunApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShagunApp> createState() => _ShagunAppState();
+}
+
+class _ShagunAppState extends ConsumerState<ShagunApp> {
+  late final RegistryLinks _links;
+
+  @override
+  void initState() {
+    super.initState();
+    _links = RegistryLinks((code) => ref.read(routerProvider).go('/r/$code'))..start();
+  }
+
+  @override
+  void dispose() {
+    _links.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'Shagun',
       debugShowCheckedModeBanner: false,

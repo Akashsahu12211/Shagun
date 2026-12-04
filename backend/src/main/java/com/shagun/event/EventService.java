@@ -121,12 +121,12 @@ public class EventService {
     @Transactional(readOnly = true)
     public ShareResponse share(long hostId, long eventId) {
         Event e = requireHostEvent(hostId, eventId);
-        String link = props.share().baseUrl() + "/r/" + e.getCode();
+        String link = props.share().baseUrl().replaceAll("/+$", "") + "/r/" + e.getCode();
         String text = "🎁 You're invited to " + e.getTitle() + "!\n"
                 + "Pick a gift from our Shagun registry so nothing gets repeated.\n\n"
                 + "Registry code: " + e.getCode() + "\n"
                 + "Open the Shagun app → Join a registry → enter the code.\n" + link;
-        return new ShareResponse(e.getCode(), link, "shagun://r/" + e.getCode(), text);
+        return new ShareResponse(e.getCode(), link, link, text);
     }
 
     /** Must be called inside a transaction. Ownership check used by every host-only operation. */
