@@ -29,6 +29,11 @@ jobs:
       - name: Unit tests
         run: mvn -B test
         working-directory: backend
+      - name: Photo cleanup integration test
+        env:
+          DB_URL: jdbc:mysql://localhost:3306/shagun_cleanup_it?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+        run: mvn -B -Dtest=UploadCleanupIT test
+        working-directory: backend
       - name: Build
         run: mvn -B -DskipTests package
         working-directory: backend
