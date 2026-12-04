@@ -13,6 +13,7 @@ import 'package:shagun/features/events/my_events_page.dart';
 import 'package:shagun/features/gifts/registry_builder_page.dart';
 import 'package:shagun/features/home/home_page.dart';
 import 'package:shagun/features/home/main_shell.dart';
+import 'package:shagun/features/notifications/notifications.dart';
 import 'package:shagun/features/profile/profile_page.dart';
 import 'package:shagun/features/registry/contribute_page.dart';
 import 'package:shagun/features/registry/gift_detail_page.dart';
@@ -70,6 +71,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/events/:id/dashboard', builder: (_, state) => DashboardPage(eventId: int.parse(state.pathParameters['id']!))),
       GoRoute(path: '/events/:id/guests', builder: (_, state) => CommitmentsPage(eventId: int.parse(state.pathParameters['id']!))),
       GoRoute(path: '/join', builder: (_, __) => const JoinPage()),
+      GoRoute(path: '/notifications', builder: (_, __) => const NotificationsPage()),
       GoRoute(path: '/scan', builder: (_, __) => const ScanPage()),
       GoRoute(path: '/r/:code', builder: (_, state) => GuestRegistryPage(code: state.pathParameters['code']!)),
       GoRoute(

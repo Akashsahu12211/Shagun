@@ -12,6 +12,7 @@ import 'package:shagun/features/events/event_models.dart';
 import 'package:shagun/features/events/event_repository.dart';
 import 'package:shagun/features/registry/joined_registry_card.dart';
 import 'package:shagun/features/registry/registry_repository.dart';
+import 'package:shagun/features/notifications/notifications.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -28,6 +29,7 @@ class HomePage extends ConsumerWidget {
           onRefresh: () async {
             ref.invalidate(myEventsProvider);
             ref.invalidate(joinedRegistriesProvider);
+            ref.invalidate(unreadNotificationsProvider);
             await ref.read(myEventsProvider.future);
           },
           child: ListView(
@@ -37,6 +39,7 @@ class HomePage extends ConsumerWidget {
               Row(
                 children: [
                   const Expanded(child: ShagunLogo(size: 26)),
+                  const NotificationsBell(),
                   const SizedBox(width: 12),
                   GestureDetector(
                     onTap: () => context.go('/profile'),

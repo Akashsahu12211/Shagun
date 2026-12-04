@@ -9,6 +9,7 @@ import com.shagun.event.EventDtos.ShareResponse;
 import com.shagun.gift.GiftRepository;
 import com.shagun.user.User;
 import com.shagun.user.UserRepository;
+import com.shagun.notification.NotificationService;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,12 +23,14 @@ public class EventService {
     private final UserRepository users;
     private final GiftRepository gifts;
     private final AppProperties props;
+    private final NotificationService notifications;
 
-    public EventService(EventRepository events, UserRepository users, GiftRepository gifts, AppProperties props) {
+    public EventService(EventRepository events, UserRepository users, GiftRepository gifts, AppProperties props, NotificationService notifications) {
         this.events = events;
         this.users = users;
         this.gifts = gifts;
         this.props = props;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -66,6 +69,7 @@ public class EventService {
             throw ApiException.conflict("REGISTRY_CLOSED", "This registry is closed");
         }
         apply(e, req);
+        notifications.notifyEventGuests(eventId, "The host updated " + e.getTitle());
         return EventResponse.from(e, gifts.countByEventId(eventId));
     }
 
@@ -93,7 +97,10 @@ public class EventService {
             throw ApiException.forbidden("This event belongs to someone else");
         }
         if (e.getStatus() == EventStatus.DELETED) throw ApiException.notFound("Event not found");
-        e.setStatus(EventStatus.ARCHIVED);
+        if (e.getStatus() != EventStatus.ARCHIVED) {
+            notifications.notifyEventGuests(eventId, "The host closed " + e.getTitle());
+            e.setStatus(EventStatus.ARCHIVED);
+        }
         return EventResponse.from(e, gifts.countByEventId(eventId));
     }
 
@@ -101,6 +108,8 @@ public class EventService {
     public void delete(long hostId, long eventId) {
         Event e = events.findForUpdate(eventId).orElseThrow(() -> ApiException.notFound("Event not found"));
         if (!e.isHost(hostId)) throw ApiException.forbidden("This event belongs to someone else");
+        if (e.getStatus() != EventStatus.DELETED && e.getStatus() != EventStatus.ARCHIVED)
+            notifications.notifyEventGuests(eventId, "The host closed " + e.getTitle());
         e.setStatus(EventStatus.DELETED);
     }
 

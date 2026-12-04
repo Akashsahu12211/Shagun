@@ -7,6 +7,7 @@ import com.shagun.event.EventService;
 import com.shagun.gift.GiftDtos.GiftRequest;
 import com.shagun.gift.GiftDtos.GiftResponse;
 import com.shagun.reservation.ReservationRepository;
+import com.shagun.notification.NotificationService;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,14 +19,16 @@ public class GiftService {
     private final ReservationRepository reservations;
     private final ContributionRepository contributions;
     private final GiftViewAssembler assembler;
+    private final NotificationService notifications;
 
     public GiftService(EventService eventService, GiftRepository gifts, ReservationRepository reservations,
-                       ContributionRepository contributions, GiftViewAssembler assembler) {
+                       ContributionRepository contributions, GiftViewAssembler assembler, NotificationService notifications) {
         this.eventService = eventService;
         this.gifts = gifts;
         this.reservations = reservations;
         this.contributions = contributions;
         this.assembler = assembler;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -70,6 +73,7 @@ public class GiftService {
             throw ApiException.conflict("GIFT_IN_USE", "Guests have already pledged money for this gift");
         }
         apply(g, r);
+        notifications.notifyGiftGuests(eventId, giftId, "The host updated " + g.getTitle());
         return assembler.one(g, hostId);
     }
 
