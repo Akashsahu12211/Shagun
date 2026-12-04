@@ -46,3 +46,9 @@ The isolated Android test app successfully created a group pledge, edited its me
 ## Received-message consistency fix (4 December 2026)
 
 Integration review found that the app hid message editing after a gift was marked received, but the reservation and pledge message APIs still accepted edits. Both APIs now reject such updates with `GIFT_RECEIVED` after checking ownership. Added four E2E checks; against a freshly started backend with isolated MySQL, three consecutive runs each reported TOTAL 142 PASSED 142 FAILED 0. Backend tests: 20 passed and package succeeded. Flutter analyze passed and all 23 tests passed. WhatsApp prefill remains assigned to the user for real-phone verification.
+
+## Integration and B2 start (4 December 2026)
+
+B1 was merged into `release/1.0` at 07fe408 and pushed. Feature CI run 47326411994 passed backend and both Flutter matrix jobs on commit 584e06a. Real-phone WhatsApp prefill verification remains assigned to the user and is not yet passed. The earlier notes saying not to integrate B1 are superseded by this explicitly deferred manual check.
+
+B2 has started on `feature/notifications`: migration V5, notification entity/repository and a sender interface provide storage and a future push boundary. On an isolated MySQL database, all five migrations applied and the application health endpoint returned UP; backend tests and package passed. This is only the foundation: notification creation triggers, authenticated list/unread/mark APIs, mobile bell/list/navigation, integration tests and full end-to-end verification remain to be implemented. No push provider is configured.
