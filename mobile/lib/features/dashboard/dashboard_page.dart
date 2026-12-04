@@ -11,6 +11,7 @@ import 'package:shagun/core/widgets/ui.dart';
 import 'package:shagun/features/auth/auth_controller.dart';
 import 'package:shagun/features/dashboard/dashboard_models.dart';
 import 'package:shagun/features/events/event_repository.dart';
+import 'package:shagun/features/notifications/notifications.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key, required this.eventId});
@@ -36,6 +37,7 @@ class DashboardPage extends ConsumerWidget {
         title: const ShagunLogo(size: 22),
         leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/events')),
         actions: [
+          const NotificationsBell(),
           IconButton(icon: const Icon(Icons.ios_share_rounded), onPressed: () => context.push('/events/$eventId/share')),
         ],
       ),

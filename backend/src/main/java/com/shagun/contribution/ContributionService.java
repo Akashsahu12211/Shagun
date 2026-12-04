@@ -12,6 +12,7 @@ import com.shagun.gift.GiftViewAssembler;
 import com.shagun.reservation.ReservationRepository;
 import com.shagun.user.User;
 import com.shagun.user.UserService;
+import com.shagun.notification.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,10 +27,12 @@ public class ContributionService {
     private final EventService eventService;
     private final ActivityService activity;
     private final GiftViewAssembler assembler;
+    private final NotificationService notifications;
 
     public ContributionService(GiftRepository gifts, ReservationRepository reservations,
                                ContributionRepository contributions, UserService userService,
-                               EventService eventService, ActivityService activity, GiftViewAssembler assembler) {
+                               EventService eventService, ActivityService activity, GiftViewAssembler assembler,
+                               NotificationService notifications) {
         this.gifts = gifts;
         this.reservations = reservations;
         this.contributions = contributions;
@@ -37,6 +40,7 @@ public class ContributionService {
         this.eventService = eventService;
         this.activity = activity;
         this.assembler = assembler;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -75,6 +79,7 @@ public class ContributionService {
         String msg = message == null || message.isBlank() ? null : message.trim();
         contributions.save(new Contribution(gift, user, amountInr, msg));
         activity.record(event.getId(), user, ActivityType.CONTRIBUTED, gift.getTitle(), amountInr);
+        notifications.create(event.getHost().getId(), event.getId(), gift.getId(), user.displayName() + " pledged ₹" + amountInr + " for " + gift.getTitle());
         return assembler.one(gift, userId);
     }
 
@@ -103,6 +108,7 @@ public class ContributionService {
                 .orElseThrow(() -> ApiException.notFound("You have no active pledge for this gift"));
         c.setStatus(ContributionStatus.CANCELLED);
         activity.record(gift.getEvent().getId(), user, ActivityType.CONTRIBUTION_CANCELLED, gift.getTitle(), c.getAmountInr());
+        notifications.create(gift.getEvent().getHost().getId(), gift.getEvent().getId(), gift.getId(), user.displayName() + " withdrew their pledge for " + gift.getTitle());
         return assembler.one(gift, userId);
     }
 }

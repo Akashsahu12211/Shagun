@@ -12,6 +12,7 @@ import com.shagun.gift.GiftRepository;
 import com.shagun.gift.GiftViewAssembler;
 import com.shagun.user.User;
 import com.shagun.user.UserService;
+import com.shagun.notification.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,10 +25,12 @@ public class ReservationService {
     private final EventService eventService;
     private final ActivityService activity;
     private final GiftViewAssembler assembler;
+    private final NotificationService notifications;
 
     public ReservationService(GiftRepository gifts, ReservationRepository reservations,
                               ContributionRepository contributions, UserService userService,
-                              EventService eventService, ActivityService activity, GiftViewAssembler assembler) {
+                              EventService eventService, ActivityService activity, GiftViewAssembler assembler,
+                              NotificationService notifications) {
         this.gifts = gifts;
         this.reservations = reservations;
         this.contributions = contributions;
@@ -35,6 +38,7 @@ public class ReservationService {
         this.eventService = eventService;
         this.activity = activity;
         this.assembler = assembler;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -61,6 +65,7 @@ public class ReservationService {
         }
         reservations.save(new Reservation(gift, user, clean(message)));
         activity.record(event.getId(), user, ActivityType.RESERVED, gift.getTitle(), null);
+        notifications.create(event.getHost().getId(), event.getId(), gift.getId(), user.displayName() + " reserved " + gift.getTitle());
         return assembler.one(gift, userId);
     }
 
@@ -89,6 +94,7 @@ public class ReservationService {
                 .orElseThrow(() -> ApiException.notFound("You have no active reservation for this gift"));
         r.setStatus(ReservationStatus.CANCELLED);
         activity.record(gift.getEvent().getId(), user, ActivityType.RESERVATION_CANCELLED, gift.getTitle(), null);
+        notifications.create(gift.getEvent().getHost().getId(), gift.getEvent().getId(), gift.getId(), user.displayName() + " cancelled their reservation of " + gift.getTitle());
         return assembler.one(gift, userId);
     }
 
