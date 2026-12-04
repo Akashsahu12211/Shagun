@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shagun/core/network/api_client.dart';
+import 'package:shagun/core/network/providers.dart';
 import 'package:shagun/core/theme/app_colors.dart';
 import 'package:shagun/core/theme/app_theme.dart';
 import 'package:shagun/core/utils/meta.dart';
 import 'package:shagun/core/widgets/ui.dart';
 import 'package:shagun/features/gifts/gift_models.dart';
 import 'package:shagun/features/gifts/gift_repository.dart';
+import 'package:shagun/core/widgets/gift_art.dart';
+import 'package:shagun/features/photos/photo_upload.dart';
 
 /// Bottom sheet to add a custom item (optionally from a product link) or edit an existing one.
 /// Pops `true` after a successful save.
@@ -35,6 +38,19 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
   String? _imageUrl;
   bool _saving = false;
   bool _fetching = false;
+  bool _uploading = false;
+
+  Future<void> _choosePhoto() async {
+    setState(() => _uploading = true);
+    try {
+      final url = await chooseAndUploadPhoto(ref.read(apiClientProvider));
+      if (mounted && url != null) setState(() => _imageUrl = url);
+    } catch (error) {
+      if (mounted) showMessage(context, error is FormatException ? error.message : ApiFailure.from(error).message, error: true);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
 
   @override
   void initState() {
@@ -136,6 +152,17 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
           children: [
             Text(editing ? 'Edit gift' : 'Add your own item', style: AppTheme.display(21)),
+            const SizedBox(height: 14),
+            Row(children: [
+              GiftArt(category: _category, imageUrl: _imageUrl, size: 60),
+              const SizedBox(width: 12),
+              Expanded(child: TextButton.icon(
+                onPressed: _uploading ? null : _choosePhoto,
+                icon: const Icon(Icons.add_a_photo_outlined),
+                label: Text(_uploading ? 'Uploading...' : 'Choose a photo'),
+              )),
+              if (_imageUrl != null) IconButton(tooltip: 'Remove photo', onPressed: _uploading ? null : () => setState(() => _imageUrl = null), icon: const Icon(Icons.close)),
+            ]),
             const SizedBox(height: 14),
             if (!editing) ...[
               _label('Product link (optional)'),
@@ -239,7 +266,7 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
             _label('Note for guests (optional)'),
             TextFormField(controller: _note, maxLength: 300, maxLines: 2, decoration: const InputDecoration(hintText: 'A fridge for our new home ❤️', counterText: '')),
             const SizedBox(height: 16),
-            PrimaryButton(label: editing ? 'Save changes' : 'Add to registry', loading: _saving, onPressed: _save),
+            PrimaryButton(label: editing ? 'Save changes' : 'Add to registry', loading: _saving || _uploading, onPressed: _uploading ? null : _save),
           ],
         ),
       ),

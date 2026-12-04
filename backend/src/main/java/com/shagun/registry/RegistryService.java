@@ -36,7 +36,7 @@ public class RegistryService {
         }
         return new RegistryResponse(e.getId(), e.getCode(), e.getOccasion(), e.getTitle(), e.getEventDate(), e.getCity(),
                 e.getMessage(), e.getHost().displayName(), host,
-                assembler.forEvent(e.getId(), gifts.findByEventId(e.getId()), viewerId));
+                assembler.forEvent(e.getId(), gifts.findByEventId(e.getId()), viewerId), e.getCoverUrl());
     }
 
     /** Visit tracking is best effort and must never break opening a registry. */

@@ -10,5 +10,5 @@ public final class RegistryDtos {
 
     public record RegistryResponse(Long eventId, String code, Occasion occasion, String title, LocalDate eventDate,
                                    String city, String message, String hostName, boolean host,
-                                   List<GiftResponse> gifts) {}
+                                   List<GiftResponse> gifts, String coverUrl) {}
 }

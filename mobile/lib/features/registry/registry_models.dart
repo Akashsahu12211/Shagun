@@ -12,6 +12,7 @@ class Registry {
     required this.host,
     required this.gifts,
     this.message,
+    this.coverUrl,
   });
   final int eventId;
   final String code;
@@ -20,6 +21,7 @@ class Registry {
   final DateTime eventDate;
   final String city;
   final String? message;
+  final String? coverUrl;
   final String hostName;
   final bool host;
   final List<Gift> gifts;
@@ -32,6 +34,7 @@ class Registry {
         eventDate: DateTime.parse(j['eventDate'] as String),
         city: j['city'] as String,
         message: j['message'] as String?,
+        coverUrl: j['coverUrl'] as String?,
         hostName: (j['hostName'] as String?) ?? '',
         host: j['host'] as bool,
         gifts: ((j['gifts'] as List?) ?? []).map((e) => Gift.fromJson(Map<String, dynamic>.from(e as Map))).toList(),

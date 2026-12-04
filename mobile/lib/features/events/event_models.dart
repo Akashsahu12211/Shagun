@@ -11,6 +11,7 @@ class EventModel {
     required this.hostName,
     required this.giftCount,
     this.message,
+    this.coverUrl,
   });
 
   final int id;
@@ -20,6 +21,7 @@ class EventModel {
   final DateTime eventDate;
   final String city;
   final String? message;
+  final String? coverUrl;
   final String visibility;
   final String status;
   final String hostName;
@@ -36,6 +38,7 @@ class EventModel {
         eventDate: DateTime.parse(j['eventDate'] as String),
         city: j['city'] as String,
         message: j['message'] as String?,
+        coverUrl: j['coverUrl'] as String?,
         visibility: j['visibility'] as String,
         status: j['status'] as String,
         hostName: (j['hostName'] as String?) ?? '',
@@ -66,12 +69,14 @@ class EventDraft {
     required this.city,
     required this.visibility,
     this.message,
+    this.coverUrl,
   });
   final String occasion;
   final String title;
   final DateTime eventDate;
   final String city;
   final String? message;
+  final String? coverUrl;
   final String visibility;
 
   Map<String, dynamic> toJson() {
@@ -82,6 +87,7 @@ class EventDraft {
       'eventDate': '${eventDate.year}-${two(eventDate.month)}-${two(eventDate.day)}',
       'city': city,
       'message': message,
+      'coverUrl': coverUrl,
       'visibility': visibility,
     };
   }

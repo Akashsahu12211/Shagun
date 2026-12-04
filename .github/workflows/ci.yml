@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master, main, 'release/1.0', 'feature/host-tools', 'feature/notifications']
+    branches: [master, main, 'release/1.0', 'feature/host-tools', 'feature/notifications', 'feature/photos']
   pull_request:
 
 jobs:

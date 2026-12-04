@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shagun/core/network/api_client.dart';
+import 'package:shagun/core/network/providers.dart';
 import 'package:shagun/core/theme/app_colors.dart';
 import 'package:shagun/core/theme/app_theme.dart';
 import 'package:shagun/core/utils/format.dart';
@@ -11,6 +12,8 @@ import 'package:shagun/core/widgets/step_header.dart';
 import 'package:shagun/core/widgets/ui.dart';
 import 'package:shagun/features/events/event_models.dart';
 import 'package:shagun/features/events/event_repository.dart';
+import 'package:shagun/core/widgets/gift_art.dart';
+import 'package:shagun/features/photos/photo_upload.dart';
 
 /// Step 1-2 of the registry flow (occasion + details). With [eventId] it edits an existing event.
 class CreateEventPage extends ConsumerStatefulWidget {
@@ -33,6 +36,20 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
   bool _saving = false;
   bool _loadingExisting = false;
   String? _dateError;
+  String? _coverUrl;
+  bool _uploading = false;
+
+  Future<void> _chooseCover() async {
+    setState(() => _uploading = true);
+    try {
+      final url = await chooseAndUploadPhoto(ref.read(apiClientProvider));
+      if (mounted && url != null) setState(() => _coverUrl = url);
+    } catch (error) {
+      if (mounted) showMessage(context, error is FormatException ? error.message : ApiFailure.from(error).message, error: true);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
 
   bool get _editing => widget.eventId != null;
 
@@ -62,6 +79,7 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
       _occasion = e.occasion;
       _visibility = e.visibility;
       _date = e.eventDate;
+      _coverUrl = e.coverUrl;
     } catch (e) {
       if (mounted) showMessage(context, ApiFailure.from(e).message, error: true);
     } finally {
@@ -133,6 +151,7 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
       city: _city.text.trim(),
       message: _message.text.trim().isEmpty ? null : _message.text.trim(),
       visibility: _visibility,
+      coverUrl: _coverUrl,
     );
     try {
       final repo = ref.read(eventRepositoryProvider);
@@ -276,6 +295,17 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                       decoration: const InputDecoration(hintText: 'Your presence is the greatest gift!', counterText: ''),
                     ),
                     const SizedBox(height: 14),
+                    Row(children: [
+                      GiftArt(category: 'OTHER', emoji: occasionOf(_occasion).emoji, imageUrl: _coverUrl, size: 60),
+                      const SizedBox(width: 12),
+                      Expanded(child: TextButton.icon(
+                        onPressed: _uploading ? null : _chooseCover,
+                        icon: const Icon(Icons.add_a_photo_outlined),
+                        label: Text(_uploading ? 'Uploading...' : 'Choose cover photo'),
+                      )),
+                      if (_coverUrl != null) IconButton(tooltip: 'Remove cover photo', onPressed: _uploading ? null : () => setState(() => _coverUrl = null), icon: const Icon(Icons.close)),
+                    ]),
+                    const SizedBox(height: 14),
                     AppCard(
                       onTap: _changePrivacy,
                       child: Row(
@@ -296,7 +326,7 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    PrimaryButton(label: _editing ? 'Save changes' : 'Next: Build Your Registry →', loading: _saving, onPressed: _submit),
+                    PrimaryButton(label: _editing ? 'Save changes' : 'Next: Build Your Registry →', loading: _saving || _uploading, onPressed: _uploading ? null : _submit),
                   ],
                 ),
               ),

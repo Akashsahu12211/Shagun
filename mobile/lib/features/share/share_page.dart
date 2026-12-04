@@ -13,6 +13,7 @@ import 'package:shagun/core/utils/meta.dart';
 import 'package:shagun/core/widgets/states.dart';
 import 'package:shagun/core/widgets/step_header.dart';
 import 'package:shagun/core/widgets/ui.dart';
+import 'package:shagun/core/widgets/gift_art.dart';
 import 'package:shagun/features/events/event_models.dart';
 import 'package:shagun/features/events/event_repository.dart';
 
@@ -75,7 +76,7 @@ class SharePage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(occasionOf(e.occasion).emoji, style: const TextStyle(fontSize: 30)),
+                    GiftArt(category: 'OTHER', emoji: occasionOf(e.occasion).emoji, imageUrl: e.coverUrl, size: 58, radius: 14),
                     const SizedBox(height: 6),
                     Text(e.title, style: AppTheme.display(17)),
                     const SizedBox(height: 4),

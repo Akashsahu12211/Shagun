@@ -13,6 +13,7 @@ public interface GiftRepository extends JpaRepository<Gift, Long> {
     List<Gift> findByEventId(Long eventId);
 
     long countByEventId(Long eventId);
+    boolean existsByImageUrl(String imageUrl);
 
     /** Rows of [eventId, giftCount] for many events in one query (avoids N+1 on list screens). */
     @Query("select g.event.id, count(g) from Gift g where g.event.id in :ids group by g.event.id")

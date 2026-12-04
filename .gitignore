@@ -9,6 +9,8 @@
 .DS_Store
 # Backend
 backend/target/
+backend/uploads/
+uploads/
 backend/.mvn/wrapper/maven-wrapper.jar
 # Flutter
 mobile/.dart_tool/

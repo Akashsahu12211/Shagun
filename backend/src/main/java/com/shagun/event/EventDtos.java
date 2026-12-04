@@ -15,14 +15,15 @@ public final class EventDtos {
             @NotNull(message = "Event date is required") @FutureOrPresent(message = "Event date can't be in the past") LocalDate eventDate,
             @NotBlank(message = "City is required") @Size(max = 80, message = "City name is too long") String city,
             @Size(max = 200, message = "Message must be within 200 characters") String message,
-            Visibility visibility) {}
+            Visibility visibility,
+            @Size(max = 1000) String coverUrl) {}
 
     public record EventResponse(Long id, String code, Occasion occasion, String title, LocalDate eventDate, String city,
                                 String message, Visibility visibility, EventStatus status, String hostName,
-                                long giftCount) {
+                                long giftCount, String coverUrl) {
         public static EventResponse from(Event e, long giftCount) {
             return new EventResponse(e.getId(), e.getCode(), e.getOccasion(), e.getTitle(), e.getEventDate(), e.getCity(),
-                    e.getMessage(), e.getVisibility(), e.getStatus(), e.getHost().displayName(), giftCount);
+                    e.getMessage(), e.getVisibility(), e.getStatus(), e.getHost().displayName(), giftCount, e.getCoverUrl());
         }
     }
 

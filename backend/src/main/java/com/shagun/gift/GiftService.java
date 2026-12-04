@@ -8,6 +8,7 @@ import com.shagun.gift.GiftDtos.GiftRequest;
 import com.shagun.gift.GiftDtos.GiftResponse;
 import com.shagun.reservation.ReservationRepository;
 import com.shagun.notification.NotificationService;
+import com.shagun.upload.UploadService;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,15 +21,17 @@ public class GiftService {
     private final ContributionRepository contributions;
     private final GiftViewAssembler assembler;
     private final NotificationService notifications;
+    private final UploadService uploads;
 
     public GiftService(EventService eventService, GiftRepository gifts, ReservationRepository reservations,
-                       ContributionRepository contributions, GiftViewAssembler assembler, NotificationService notifications) {
+                       ContributionRepository contributions, GiftViewAssembler assembler, NotificationService notifications, UploadService uploads) {
         this.eventService = eventService;
         this.gifts = gifts;
         this.reservations = reservations;
         this.contributions = contributions;
         this.assembler = assembler;
         this.notifications = notifications;
+        this.uploads = uploads;
     }
 
     @Transactional(readOnly = true)
@@ -41,6 +44,7 @@ public class GiftService {
     public List<GiftResponse> addAll(long hostId, long eventId, List<GiftRequest> requests) {
         Event event = eventService.requireHostEvent(hostId, eventId);
         for (GiftRequest r : requests) {
+            uploads.requireOwnedIfLocal(hostId, r.imageUrl());
             Gift g = new Gift(event);
             apply(g, r);
             gifts.save(g);
@@ -72,6 +76,7 @@ public class GiftService {
         if (newQty > 1 && pledged > 0) {
             throw ApiException.conflict("GIFT_IN_USE", "Guests have already pledged money for this gift");
         }
+        uploads.requireOwnedIfLocal(hostId, r.imageUrl());
         apply(g, r);
         notifications.notifyGiftGuests(eventId, giftId, "The host updated " + g.getTitle());
         return assembler.one(g, hostId);
