@@ -42,3 +42,7 @@ Next: verify visibility in the emulator, WhatsApp prefilled guest/gift text usin
 ## B1 additional verification (4 December 2026)
 
 The isolated Android test app successfully created a group pledge, edited its message and reopened the dialog with the updated message. The host changed registry visibility to Only me, saved it, reopened the details and saw the saved setting, then restored code visibility. API tests verify that privacy blocks guest access. Screenshots: `b1-pledge-message.png` and `b1-privacy.png`. WhatsApp was unavailable in the emulator, so the user has volunteered to check the pre-filled thank-you message on a real phone; that remains open and is not reported as passed. B1 can proceed to integration with that explicit manual follow-up. Staging smoke-test instructions have been added to `docs/DEPLOY.md`; the full production deployment and backup recipe remains open.
+
+## Received-message consistency fix (4 December 2026)
+
+Integration review found that the app hid message editing after a gift was marked received, but the reservation and pledge message APIs still accepted edits. Both APIs now reject such updates with `GIFT_RECEIVED` after checking ownership. Added four E2E checks; against a freshly started backend with isolated MySQL, three consecutive runs each reported TOTAL 142 PASSED 142 FAILED 0. Backend tests: 20 passed and package succeeded. Flutter analyze passed and all 23 tests passed. WhatsApp prefill remains assigned to the user for real-phone verification.

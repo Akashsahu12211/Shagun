@@ -75,6 +75,7 @@ public class ReservationService {
         Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
         Reservation reservation = reservations.findFirstByGiftIdAndUserIdAndStatus(giftId, userId, ReservationStatus.ACTIVE)
                 .orElseThrow(() -> ApiException.notFound("You have no active reservation for this gift"));
+        if (gift.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "The host has marked this gift as received");
         reservation.setMessage(clean(message));
         return assembler.one(gift, userId);
     }

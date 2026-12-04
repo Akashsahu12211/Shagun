@@ -89,6 +89,7 @@ public class ContributionService {
         Gift gift = gifts.findByIdForUpdate(giftId).orElseThrow(() -> ApiException.notFound("Gift not found"));
         Contribution contribution = contributions.findFirstByGiftIdAndUserIdAndStatus(giftId, userId, ContributionStatus.ACTIVE)
                 .orElseThrow(() -> ApiException.notFound("You have no active pledge for this gift"));
+        if (gift.isReceived()) throw ApiException.conflict("GIFT_RECEIVED", "The host has marked this gift as received");
         contribution.setMessage(message == null || message.isBlank() ? null : message.trim());
         return assembler.one(gift, userId);
     }
