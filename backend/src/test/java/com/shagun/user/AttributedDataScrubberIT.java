@@ -44,9 +44,11 @@ class AttributedDataScrubberIT {
             event = jdbc.queryForObject("SELECT id FROM events WHERE code=?", Long.class, code);
             jdbc.update("INSERT INTO gifts(event_id, title, category, priority, price_inr, quantity, created_at, updated_at) VALUES (?, 'Test gift', 'OTHER', 'HIGH', 1000, 2, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))", event);
             long gift = jdbc.queryForObject("SELECT id FROM gifts WHERE event_id=?", Long.class, event);
+            jdbc.update("INSERT INTO gifts(event_id, title, category, priority, price_inr, quantity, created_at, updated_at) VALUES (?, 'Group gift', 'OTHER', 'HIGH', 1000, 1, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))", event);
+            long groupGift = jdbc.queryForObject("SELECT id FROM gifts WHERE event_id=? AND title='Group gift'", Long.class, event);
             for (long user : new long[]{userA, userB}) {
                 jdbc.update("INSERT INTO reservations(gift_id, user_id, message, status, created_at, updated_at) VALUES (?, ?, ?, 'ACTIVE', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))", gift, user, "private-" + user);
-                jdbc.update("INSERT INTO contributions(gift_id, user_id, amount_inr, message, status, created_at, updated_at) VALUES (?, ?, 100, ?, 'ACTIVE', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))", gift, user, "pledge-" + user);
+                jdbc.update("INSERT INTO contributions(gift_id, user_id, amount_inr, message, status, created_at, updated_at) VALUES (?, ?, 100, ?, 'ACTIVE', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))", groupGift, user, "pledge-" + user);
                 jdbc.update("INSERT INTO activities(event_id, actor_user_id, actor_name, type, gift_title, created_at, updated_at) VALUES (?, ?, 'Same Name', 'RESERVED', 'Test gift', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))", event, user);
                 jdbc.update("INSERT INTO notifications(user_id, actor_user_id, event_id, message, is_read, created_at, updated_at) VALUES (?, ?, ?, 'notice', FALSE, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))", userB, user, event);
             }
@@ -64,11 +66,11 @@ class AttributedDataScrubberIT {
 
             transactions.executeWithoutResult(status -> scrubber.scrubKnownCopies(target));
             assertNull(jdbc.queryForObject("SELECT message FROM reservations WHERE gift_id=? AND user_id=?", String.class, gift, userA));
-            assertNull(jdbc.queryForObject("SELECT message FROM contributions WHERE gift_id=? AND user_id=?", String.class, gift, userA));
+            assertNull(jdbc.queryForObject("SELECT message FROM contributions WHERE gift_id=? AND user_id=?", String.class, groupGift, userA));
             assertEquals("private-" + userB, jdbc.queryForObject("SELECT message FROM reservations WHERE gift_id=? AND user_id=?", String.class, gift, userB));
-            assertEquals("pledge-" + userB, jdbc.queryForObject("SELECT message FROM contributions WHERE gift_id=? AND user_id=?", String.class, gift, userB));
+            assertEquals("pledge-" + userB, jdbc.queryForObject("SELECT message FROM contributions WHERE gift_id=? AND user_id=?", String.class, groupGift, userB));
             assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM reservations WHERE gift_id=? AND status='ACTIVE'", Integer.class, gift));
-            assertEquals(200L, jdbc.queryForObject("SELECT SUM(amount_inr) FROM contributions WHERE gift_id=? AND status='ACTIVE'", Long.class, gift));
+            assertEquals(200L, jdbc.queryForObject("SELECT SUM(amount_inr) FROM contributions WHERE gift_id=? AND status='ACTIVE'", Long.class, groupGift));
             assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM activities WHERE event_id=?", Integer.class, event));
             assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM activities WHERE event_id=? AND actor_user_id IS NULL", Integer.class, event));
             assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM notifications WHERE event_id=?", Integer.class, event));
