@@ -201,6 +201,7 @@ const Map<String, String> _hindi = {
   'No network connection. Check Wi-Fi or mobile data.': 'नेटवर्क कनेक्शन नहीं है। Wi-Fi या मोबाइल डेटा जाँचें।',
   'Decrease quantity': 'मात्रा कम करें',
   'Increase quantity': 'मात्रा बढ़ाएँ',
+  'Change priority': 'प्राथमिकता बदलें',
   'Clear search': 'खोज साफ़ करें',
   'Share gift': 'उपहार साझा करें',
   'Share registry': 'रजिस्ट्री साझा करें',

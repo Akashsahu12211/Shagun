@@ -28,6 +28,12 @@ void main() {
     await tester.tap(find.byWidgetPredicate((widget) => widget is Text && widget.data == 'रेफ्रिजरेटर'));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.check_box_rounded), findsOneWidget);
+    await tester.ensureVisible(find.text('कम ↕'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('कम ↕'));
+    await tester.pumpAndSettle();
+    expect(find.text('अधिक ↕'), findsOneWidget);
+    expect(find.byIcon(Icons.check_box_rounded), findsOneWidget);
     await tester.tap(find.byWidgetPredicate((widget) => widget is Text && widget.data == 'रेफ्रिजरेटर'));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.check_box_outline_blank_rounded), findsOneWidget);

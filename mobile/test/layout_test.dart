@@ -45,6 +45,18 @@ Future<void> _pump(WidgetTester tester, Size size, double textScale, Widget chil
 }
 
 void main() {
+  testWidgets('priority control fits and responds at large text', (tester) async {
+    var taps = 0;
+    await _pump(tester, const Size(320, 640), 2, Align(
+      alignment: Alignment.centerLeft,
+      child: SizedBox(width: 110, child: StatusPill('Medium', background: Colors.white,
+          foreground: Colors.black, onTap: () => taps++)),
+    ));
+    await tester.tap(find.text('Medium ↕'));
+    await tester.pump();
+    expect(taps, 1);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('gift card and its reserve action stay independently tappable', (tester) async {
     var opened = 0;
     var reserved = 0;
