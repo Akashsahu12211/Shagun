@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -59,14 +60,17 @@ class SharePage extends ConsumerWidget {
   }
 
   Widget _content(BuildContext context, EventModel e, ShareInfo s) {
+    final shareMessage = Localizations.localeOf(context).languageCode == 'hi'
+        ? '${e.title} के लिए हमारी उपहार सूची देखें 🎁\nरजिस्ट्री कोड: ${s.code}\n${s.link}'
+        : s.message;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       children: [
         const StepHeader(current: 3),
         const SizedBox(height: 22),
-        Text('Share your registry\non WhatsApp', textAlign: TextAlign.center, style: AppTheme.display(27, height: 1.2)),
+        Text(context.tr('Share your registry\non WhatsApp'), textAlign: TextAlign.center, style: AppTheme.display(27, height: 1.2)),
         const SizedBox(height: 8),
-        const Text('Let your family and friends know about your gift wishlist.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, height: 1.4)),
+        Text(context.tr('Let your family and friends know about your gift wishlist.'), textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, height: 1.4)),
         const SizedBox(height: 22),
         Container(
           padding: const EdgeInsets.all(16),
@@ -81,14 +85,14 @@ class SharePage extends ConsumerWidget {
                     const SizedBox(height: 6),
                     Text(e.title, style: AppTheme.display(17)),
                     const SizedBox(height: 4),
-                    Text('${formatDate(e.eventDate)} • ${e.city}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                    Text('${formatDate(e.eventDate, hindi: Localizations.localeOf(context).languageCode == 'hi')} • ${e.city}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                     const SizedBox(height: 10),
-                    const Text('🎁 View Gift Registry', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                    Text(context.tr('🎁 View Gift Registry'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                     const SizedBox(height: 8),
                     GestureDetector(
                       onTap: () async {
                         await Clipboard.setData(ClipboardData(text: s.code));
-                        if (context.mounted) showMessage(context, 'Registry code copied');
+                        if (context.mounted) showMessage(context, context.tr('Registry code copied'));
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -115,20 +119,20 @@ class SharePage extends ConsumerWidget {
         const SizedBox(height: 8),
         _DownloadQrButton(event: e, share: s),
         const SizedBox(height: 22),
-        PrimaryButton(label: 'Share on WhatsApp', icon: Icons.send_rounded, color: AppColors.whatsappDark, onPressed: () => _whatsapp(context, s.message)),
+        PrimaryButton(label: context.tr('Share on WhatsApp'), icon: Icons.send_rounded, color: AppColors.whatsappDark, onPressed: () => _whatsapp(context, shareMessage)),
         const SizedBox(height: 10),
-        SecondaryButton(label: 'More ways to share', icon: Icons.ios_share_rounded, onPressed: () => Share.share(s.message)),
+        SecondaryButton(label: context.tr('More ways to share'), icon: Icons.ios_share_rounded, onPressed: () => Share.share(shareMessage)),
         const SizedBox(height: 14),
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.verified_rounded, color: AppColors.success, size: 18),
-            SizedBox(width: 6),
-            Flexible(child: Text('Guests join with the code or QR — just their mobile number', style: TextStyle(fontSize: 12.5, color: AppColors.muted))),
+            const Icon(Icons.verified_rounded, color: AppColors.success, size: 18),
+            const SizedBox(width: 6),
+            Flexible(child: Text(context.tr('Guests join with the code or QR — just their mobile number'), style: const TextStyle(fontSize: 12.5, color: AppColors.muted))),
           ],
         ),
         const SizedBox(height: 18),
-        TextButton(onPressed: () => context.go('/events/$eventId/dashboard'), child: const Text('Go to my dashboard →', style: TextStyle(fontWeight: FontWeight.w700))),
+        TextButton(onPressed: () => context.go('/events/$eventId/dashboard'), child: Text(context.tr('Go to my dashboard →'), style: TextStyle(fontWeight: FontWeight.w700))),
       ],
     );
   }
@@ -150,15 +154,16 @@ class _DownloadQrButtonState extends State<_DownloadQrButton> {
     setState(() => _saving = true);
     try {
       final bytes = await renderRegistryQrCard(
+        hindi: Localizations.localeOf(context).languageCode == 'hi',
         title: widget.event.title,
-        details: '${formatDate(widget.event.eventDate)} • ${widget.event.city}',
+        details: '${formatDate(widget.event.eventDate, hindi: Localizations.localeOf(context).languageCode == 'hi')} • ${widget.event.city}',
         code: widget.share.code,
         qrData: widget.share.qrData,
       );
       final saved = await const QrCardSaver().save(bytes);
-      if (mounted && saved) showMessage(context, 'QR card saved');
+      if (mounted && saved) showMessage(context, context.tr('QR card saved'));
     } catch (_) {
-      if (mounted) showMessage(context, 'Could not save the QR card. Please try again.');
+      if (mounted) showMessage(context, context.tr('Could not save the QR card. Please try again.'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -170,7 +175,7 @@ class _DownloadQrButtonState extends State<_DownloadQrButton> {
     child: TextButton.icon(
       onPressed: _saving ? null : _save,
       icon: const Icon(Icons.download_rounded),
-      label: Text(_saving ? 'Preparing QR card…' : 'Download QR card'),
+      label: Text(_saving ? context.tr('Preparing QR card…') : context.tr('Download QR card')),
     ),
   );
 }

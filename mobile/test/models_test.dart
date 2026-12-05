@@ -1,8 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shagun/features/gifts/gift_models.dart';
 import 'package:shagun/features/registry/registry_models.dart';
+import 'package:shagun/features/dashboard/dashboard_models.dart';
 
 void main() {
+  test('activity parses structured translation data and supports older responses', () {
+    final data = {'id': 1, 'type': 'CONTRIBUTED', 'text': 'Guest pledged',
+      'createdAt': '2026-11-20T10:15:30Z', 'actorName': 'Guest', 'giftTitle': 'Gift', 'amountInr': 500};
+    final activity = ActivityItem.fromJson(data);
+    expect(activity.actorName, 'Guest');
+    expect(activity.giftTitle, 'Gift');
+    expect(activity.amountInr, 500);
+    data.remove('actorName');
+    expect(ActivityItem.fromJson(data).actorName, isNull);
+  });
   test('host can sort gifts by priority and price without mutating source', () {
     Gift gift(int id, String priority, int price) => Gift(
       id: id, title: 'Gift $id', category: 'HOME', priority: priority, priceInr: price,

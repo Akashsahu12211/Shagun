@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shagun/core/theme/app_colors.dart';
@@ -10,9 +11,11 @@ import 'package:shagun/features/dashboard/dashboard_models.dart';
 import 'package:shagun/features/events/event_repository.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-Uri thankYouLink(Commitment item) {
+Uri thankYouLink(Commitment item, {bool hindi = false}) {
   final phone = item.guestMobile.replaceAll(RegExp(r'\D'), '');
-  final message = 'Hi ${item.guestName}, thank you for ${item.giftTitle}! Your kindness means a lot to us. 💜';
+  final message = hindi
+      ? 'नमस्ते ${item.guestName}, ${item.giftTitle} के लिए धन्यवाद! आपका स्नेह हमारे लिए बहुत मायने रखता है। 💜'
+      : 'Hi ${item.guestName}, thank you for ${item.giftTitle}! Your kindness means a lot to us. 💜';
   return Uri.https('wa.me', '/$phone', {'text': message});
 }
 
@@ -25,13 +28,13 @@ class CommitmentsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(commitmentsProvider(eventId));
     return Scaffold(
-      appBar: AppBar(title: const Text('Guests & gifts')),
+      appBar: AppBar(title: Text(context.tr('Guests & gifts'))),
       body: items.when(
         loading: () => const SkeletonList(),
         error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(commitmentsProvider(eventId))),
         data: (list) {
           if (list.isEmpty) {
-            return const EmptyState(emoji: '💌', title: 'Nothing yet', subtitle: 'When guests reserve a gift or pledge an amount, you will see them here with their messages.');
+            return EmptyState(emoji: '💌', title: context.tr('Nothing yet'), subtitle: context.tr('When guests reserve a gift or pledge an amount, you will see them here with their messages.'));
           }
           return RefreshIndicator(
             onRefresh: () async => ref.refresh(commitmentsProvider(eventId).future),
@@ -69,13 +72,13 @@ class _Row extends StatelessWidget {
                   if (item.guestMobile.isNotEmpty) Text(item.guestMobile, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                 ]),
               ),
-              Text(timeAgo(item.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+              Text(timeAgo(item.createdAt, hindi: Localizations.localeOf(context).languageCode == 'hi'), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
             ],
           ),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: Text(item.giftTitle, style: AppTheme.display(15.5))),
-            StatusPill(pledged ? 'Pledged ${rupees(item.amountInr ?? 0)}' : 'Reserved', background: pledged ? AppColors.plumSoft : AppColors.successSoft, foreground: pledged ? AppColors.plum : AppColors.success),
+            Expanded(child: Text(context.catalogTitle(item.giftTitle), style: AppTheme.display(15.5))),
+            StatusPill(pledged ? '${context.tr('Pledged')} ${rupees(item.amountInr ?? 0)}' : context.tr('Reserved'), background: pledged ? AppColors.plumSoft : AppColors.successSoft, foreground: pledged ? AppColors.plum : AppColors.success),
           ]),
           if (item.message != null) ...[
             const SizedBox(height: 10),
@@ -89,16 +92,16 @@ class _Row extends StatelessWidget {
           const SizedBox(height: 8),
           if (item.guestMobile.isNotEmpty) TextButton.icon(
             icon: const Icon(Icons.favorite_outline),
-            label: const Text('Send a thank you'),
+            label: Text(context.tr('Send a thank you')),
             onPressed: () async {
               var launched = false;
               try {
-                launched = await launchUrl(thankYouLink(item), mode: LaunchMode.externalApplication);
+                launched = await launchUrl(thankYouLink(item, hindi: Localizations.localeOf(context).languageCode == 'hi'), mode: LaunchMode.externalApplication);
               } catch (_) {
                 // An app or browser may not be available to handle the link.
               }
               if (!launched && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open WhatsApp.')));
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('Could not open WhatsApp.'))));
               }
             },
           ),

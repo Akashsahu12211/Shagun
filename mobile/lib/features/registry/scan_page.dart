@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shagun/core/theme/app_colors.dart';
@@ -31,7 +32,7 @@ class _ScanPageState extends State<ScanPage> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: const Text('Scan registry QR'),
+        title: Text(context.tr('Scan registry QR')),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
       ),
@@ -45,11 +46,11 @@ class _ScanPageState extends State<ScanPage> {
               decoration: BoxDecoration(border: Border.all(color: AppColors.gold, width: 3), borderRadius: BorderRadius.circular(24)),
             ),
           ),
-          const Positioned(
+          Positioned(
             bottom: 48,
             left: 0,
             right: 0,
-            child: Text('Point the camera at the host\'s QR code', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            child: Text(context.tr("Point the camera at the host's QR code"), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
           ),
         ],
       ),

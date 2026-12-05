@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shagun/core/theme/app_colors.dart';
 
@@ -26,7 +27,10 @@ class StepHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  labels[i],
+                  context.tr(labels[i]),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 11.5,
                     fontWeight: i == current ? FontWeight.w700 : FontWeight.w500,

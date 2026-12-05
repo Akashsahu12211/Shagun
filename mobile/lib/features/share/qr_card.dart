@@ -10,6 +10,7 @@ Future<Uint8List> renderRegistryQrCard({
   required String details,
   required String code,
   required String qrData,
+  bool hindi = false,
 }) async {
   const width = 900.0;
   const height = 1200.0;
@@ -34,7 +35,7 @@ Future<Uint8List> renderRegistryQrCard({
 
   const plum = Color(0xFF641B50);
   text('✦  SHAGUN  ✦', 100, 35, plum, weight: FontWeight.w700);
-  text('A little joy, shared together', 170, 29, const Color(0xFF8C687D));
+  text(hindi ? 'खुशियाँ बाँटें, साथ मनाएँ' : 'A little joy, shared together', 170, 29, const Color(0xFF8C687D));
   text(title, 245, 49, const Color(0xFF30212C), weight: FontWeight.w700, lines: 2);
   text(details, 380, 27, const Color(0xFF766470));
   final qr = QrPainter(data: qrData, version: QrVersions.auto, gapless: false,
@@ -44,9 +45,9 @@ Future<Uint8List> renderRegistryQrCard({
   canvas.translate(220, 445);
   qr.paint(canvas, const Size(460, 460));
   canvas.restore();
-  text('Scan to view our gift wishlist', 930, 32, plum, weight: FontWeight.w600);
-  text('Registry code: $code', 995, 27, const Color(0xFF766470));
-  text('GIFT  •  SHARE  •  CELEBRATE', 1080, 22, const Color(0xFFBF8439), weight: FontWeight.w600);
+  text(hindi ? 'उपहार सूची देखने के लिए स्कैन करें' : 'Scan to view our gift wishlist', 930, 32, plum, weight: FontWeight.w600);
+  text(hindi ? 'रजिस्ट्री कोड: $code' : 'Registry code: $code', 995, 27, const Color(0xFF766470));
+  text(hindi ? 'उपहार  •  साझा करें  •  जश्न मनाएँ' : 'GIFT  •  SHARE  •  CELEBRATE', 1080, 22, const Color(0xFFBF8439), weight: FontWeight.w600);
   final picture = recorder.endRecording();
   final image = await picture.toImage(width.toInt(), height.toInt());
   try {

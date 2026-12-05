@@ -1,15 +1,22 @@
 class ActivityItem {
-  const ActivityItem({required this.id, required this.type, required this.text, required this.createdAt});
+  const ActivityItem({required this.id, required this.type, required this.text, required this.createdAt,
+    this.actorName, this.giftTitle, this.amountInr});
   final int id;
   final String type;
   final String text;
   final DateTime createdAt;
+  final String? actorName;
+  final String? giftTitle;
+  final int? amountInr;
 
   factory ActivityItem.fromJson(Map<String, dynamic> j) => ActivityItem(
         id: (j['id'] as num).toInt(),
         type: j['type'] as String,
         text: j['text'] as String,
         createdAt: DateTime.parse(j['createdAt'] as String),
+        actorName: j['actorName'] as String?,
+        giftTitle: j['giftTitle'] as String?,
+        amountInr: (j['amountInr'] as num?)?.toInt(),
       );
 }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -115,10 +116,10 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Who can view your registry?', style: AppTheme.display(19)),
+              Text(context.tr('Who can view your registry?'), style: AppTheme.display(19)),
               const SizedBox(height: 12),
-              _privacyOption(ctx, 'ANYONE_WITH_LINK', Icons.link_rounded, 'Anyone with the code', 'Guests who have your registry code can view it'),
-              _privacyOption(ctx, 'PRIVATE', Icons.lock_outline_rounded, 'Only me', 'Keep it hidden while you are still setting up'),
+              _privacyOption(ctx, 'ANYONE_WITH_LINK', Icons.link_rounded, context.tr('Anyone with the code'), context.tr('Guests who have your registry code can view it')),
+              _privacyOption(ctx, 'PRIVATE', Icons.lock_outline_rounded, context.tr('Only me'), context.tr('Keep it hidden while you are still setting up')),
             ],
           ),
         ),
@@ -132,8 +133,8 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon, color: AppColors.plum),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+      title: Text(ctx.tr(title), style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(ctx.tr(subtitle), style: const TextStyle(fontSize: 12)),
       trailing: Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined, color: selected ? AppColors.plum : AppColors.border),
       onTap: () => Navigator.pop(ctx, key),
     );
@@ -141,7 +142,7 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
 
   Future<void> _submit() async {
     final valid = _form.currentState!.validate();
-    if (_date == null) setState(() => _dateError = 'Pick the event date');
+    if (_date == null) setState(() => _dateError = context.tr('Pick the event date'));
     if (!valid || _date == null) return;
     setState(() => _saving = true);
     final draft = EventDraft(
@@ -174,9 +175,9 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
 
   @override
   Widget build(BuildContext context) {
-    final visibilityLabel = _visibility == 'PRIVATE' ? 'Only me' : 'Anyone with the code can view';
+    final visibilityLabel = _visibility == 'PRIVATE' ? context.tr('Only me') : context.tr('Anyone with the code can view');
     return Scaffold(
-      appBar: AppBar(title: Text(_editing ? 'Edit details' : 'Create registry')),
+      appBar: AppBar(title: Text(_editing ? context.tr('Edit details') : context.tr('Create registry'))),
       body: _loadingExisting
           ? const Center(child: CircularProgressIndicator(color: AppColors.plum))
           : SafeArea(
@@ -186,9 +187,9 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                   children: [
                     if (!_editing) ...[const StepHeader(current: 0), const SizedBox(height: 22)],
-                    Text("What's the occasion?", style: AppTheme.display(23)),
+                    Text(context.tr("What's the occasion?"), style: AppTheme.display(23)),
                     const SizedBox(height: 4),
-                    const Text('Choose the event type', style: TextStyle(color: AppColors.muted)),
+                    Text(context.tr('Choose the event type'), style: TextStyle(color: AppColors.muted)),
                     const SizedBox(height: 14),
                     AdaptiveTiles(
                       spacing: 10,
@@ -209,7 +210,7 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                                 children: [
                                   Text(o.emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 30)),
                                   const SizedBox(height: 6),
-                                  Text(o.label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  Text(context.tr(o.label), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                 ],
                               ),
                             ),
@@ -222,8 +223,8 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                       controller: _title,
                       textCapitalization: TextCapitalization.words,
                       maxLength: 150,
-                      decoration: const InputDecoration(hintText: "Rahul & Priya's Wedding", counterText: ''),
-                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Event name is required' : null,
+                      decoration: InputDecoration(hintText: context.tr("Rahul & Priya's Wedding"), counterText: ''),
+                      validator: (v) => (v == null || v.trim().isEmpty) ? context.tr('Event name is required') : null,
                     ),
                     const SizedBox(height: 14),
                     Row(
@@ -250,7 +251,7 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
-                                        _date == null ? 'Select date' : formatDate(_date!),
+                                        _date == null ? context.tr('Select date') : formatDate(_date!, hindi: Localizations.localeOf(context).languageCode == 'hi'),
                                         style: GoogleFonts.poppins(fontSize: 14, color: _date == null ? AppColors.muted : AppColors.ink),
                                       ),
                                     ),
@@ -275,12 +276,12 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                                 controller: _city,
                                 textCapitalization: TextCapitalization.words,
                                 maxLength: 80,
-                                decoration: const InputDecoration(
-                                  hintText: 'New Delhi',
+                                decoration: InputDecoration(
+                                  hintText: context.tr('New Delhi'),
                                   counterText: '',
-                                  prefixIcon: Icon(Icons.location_on_outlined, size: 18, color: AppColors.muted),
+                                  prefixIcon: const Icon(Icons.location_on_outlined, size: 18, color: AppColors.muted),
                                 ),
-                                validator: (v) => (v == null || v.trim().isEmpty) ? 'City is required' : null,
+                                validator: (v) => (v == null || v.trim().isEmpty) ? context.tr('City is required') : null,
                               ),
                             ],
                           ),
@@ -292,7 +293,7 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                     TextFormField(
                       controller: _message,
                       maxLength: 200,
-                      decoration: const InputDecoration(hintText: 'Your presence is the greatest gift!', counterText: ''),
+                      decoration: InputDecoration(hintText: context.tr('Your presence is the greatest gift!'), counterText: ''),
                     ),
                     const SizedBox(height: 14),
                     Row(children: [
@@ -301,9 +302,9 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                       Expanded(child: TextButton.icon(
                         onPressed: _uploading ? null : _chooseCover,
                         icon: const Icon(Icons.add_a_photo_outlined),
-                        label: Text(_uploading ? 'Uploading...' : 'Choose cover photo'),
+                        label: Text(_uploading ? context.tr('Uploading...') : context.tr('Choose cover photo')),
                       )),
-                      if (_coverUrl != null) IconButton(tooltip: 'Remove cover photo', onPressed: _uploading ? null : () => setState(() => _coverUrl = null), icon: const Icon(Icons.close)),
+                      if (_coverUrl != null) IconButton(tooltip: context.tr('Remove cover photo'), onPressed: _uploading ? null : () => setState(() => _coverUrl = null), icon: const Icon(Icons.close)),
                     ]),
                     const SizedBox(height: 14),
                     AppCard(
@@ -316,17 +317,17 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Privacy Settings', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                Text(context.tr('Privacy Settings'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                                 Text(visibilityLabel, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                               ],
                             ),
                           ),
-                          const Text('Change', style: TextStyle(color: AppColors.plum, fontWeight: FontWeight.w600, fontSize: 12.5)),
+                          Text(context.tr('Change'), style: TextStyle(color: AppColors.plum, fontWeight: FontWeight.w600, fontSize: 12.5)),
                         ],
                       ),
                     ),
                     const SizedBox(height: 22),
-                    PrimaryButton(label: _editing ? 'Save changes' : 'Next: Build Your Registry →', loading: _saving || _uploading, onPressed: _uploading ? null : _submit),
+                    PrimaryButton(label: _editing ? context.tr('Save changes') : context.tr('Next: Build Your Registry →'), loading: _saving || _uploading, onPressed: _uploading ? null : _submit),
                   ],
                 ),
               ),
@@ -336,6 +337,6 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
 
   Widget _label(String text) => Padding(
         padding: const EdgeInsets.only(bottom: 6, left: 2),
-        child: Text(text, style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.muted)),
+        child: Text(context.tr(text), style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.muted)),
       );
 }

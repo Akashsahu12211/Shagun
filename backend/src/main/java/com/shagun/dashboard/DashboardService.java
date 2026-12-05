@@ -42,7 +42,8 @@ public class DashboardService {
     public DashboardResponse dashboard(long hostId, long eventId) {
         Event e = eventService.requireHostEvent(hostId, eventId);
         List<ActivityDto> recent = activities.findTop20ByEventIdOrderByCreatedAtDescIdDesc(eventId).stream()
-                .map(a -> new ActivityDto(a.getId(), a.getType(), ActivityService.describe(a), a.getCreatedAt()))
+                .map(a -> new ActivityDto(a.getId(), a.getType(), ActivityService.describe(a), a.getCreatedAt(),
+                        a.getActorName(), a.getGiftTitle(), a.getAmountInr()))
                 .toList();
         return new DashboardResponse(e.getId(), e.getTitle(), e.getCode(), e.getStatus().name(),
                 gifts.countByEventId(eventId), reservations.countActiveByEvent(eventId),

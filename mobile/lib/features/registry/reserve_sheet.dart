@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shagun/core/network/api_client.dart';
 import 'package:shagun/core/theme/app_colors.dart';
@@ -63,7 +64,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Reserve this gift', style: AppTheme.display(22)),
+            Text(context.tr('Reserve this gift'), style: AppTheme.display(22)),
             const SizedBox(height: 14),
             Row(
               children: [
@@ -71,7 +72,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(g.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(context.catalogTitle(g.title), style: const TextStyle(fontWeight: FontWeight.w700)),
                     Text(rupees(g.priceInr), style: const TextStyle(color: AppColors.plum, fontWeight: FontWeight.w700)),
                   ]),
                 ),
@@ -83,20 +84,19 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
               maxLength: 300,
               maxLines: 3,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: "Write a message for the host (optional)\ne.g. I'll bring this on the wedding day 🎁"),
+              decoration: InputDecoration(hintText: context.tr("Write a message for the host (optional)\ne.g. I'll bring this on the wedding day 🎁")),
             ),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: AppColors.plumSoft, borderRadius: BorderRadius.circular(12)),
-              child: const Text(
-                'No online payment. You will bring the gift yourself — Shagun only makes sure nobody else picks the same one. '
-                'The host will see your name, mobile number and message.',
+              child: Text(
+                context.tr('No online payment. You will bring the gift yourself — Shagun only makes sure nobody else picks the same one. The host will see your name, mobile number and message.'),
                 style: TextStyle(fontSize: 12, height: 1.45),
               ),
             ),
             const SizedBox(height: 16),
-            PrimaryButton(label: 'Confirm reservation', loading: _loading, onPressed: _reserve),
+            PrimaryButton(label: context.tr('Confirm reservation'), loading: _loading, onPressed: _reserve),
           ],
         ),
       ),

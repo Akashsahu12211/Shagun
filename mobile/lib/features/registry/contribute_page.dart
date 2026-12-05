@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,7 +43,7 @@ class _ContributePageState extends ConsumerState<ContributePage> {
   Future<void> _confirm(Gift g) async {
     final amount = _amount;
     if (amount == null || amount <= 0) {
-      showMessage(context, 'Choose or enter an amount', error: true);
+      showMessage(context, context.tr('Choose or enter an amount'), error: true);
       return;
     }
     setState(() => _loading = true);
@@ -57,9 +58,11 @@ class _ContributePageState extends ConsumerState<ContributePage> {
         context: context,
         builder: (ctx) => AlertDialog(
           backgroundColor: Colors.white,
-          title: Text('Pledge noted 🎉', style: AppTheme.display(20)),
-          content: Text('You pledged ${rupees(amount)} for ${g.title}. Please hand it over to the host directly on the day.'),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w700)))],
+          title: Text(context.tr('Pledge noted 🎉'), style: AppTheme.display(20)),
+          content: Text(Localizations.localeOf(context).languageCode == 'hi'
+              ? 'आपने ${context.catalogTitle(g.title)} के लिए ${rupees(amount)} का योगदान देने का वादा किया है। कृपया आयोजन के दिन यह राशि सीधे मेज़बान को दें।'
+              : 'You pledged ${rupees(amount)} for ${g.title}. Please hand it over to the host directly on the day.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.tr('Done'), style: TextStyle(fontWeight: FontWeight.w700)))],
         ),
       );
       if (mounted) context.pop();
@@ -86,10 +89,10 @@ class _ContributePageState extends ConsumerState<ContributePage> {
   Widget _content(Gift g) {
     final remaining = g.remainingInr;
     if (!g.allowContributions || g.status == 'RESERVED') {
-      return const EmptyState(emoji: '🙈', title: "Can't contribute", subtitle: 'Group gifting is not available for this gift.');
+      return EmptyState(emoji: '🙈', title: context.tr("Can't contribute"), subtitle: context.tr('Group gifting is not available for this gift.'));
     }
     if (remaining <= 0) {
-      return const EmptyState(emoji: '🎉', title: 'Fully funded', subtitle: 'This gift has already been funded by other guests.');
+      return EmptyState(emoji: '🎉', title: context.tr('Fully funded'), subtitle: context.tr('This gift has already been funded by other guests.'));
     }
     final quick = _quick.where((a) => a <= remaining).toList();
     return SafeArea(
@@ -102,7 +105,7 @@ class _ContributePageState extends ConsumerState<ContributePage> {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(g.title, style: AppTheme.display(20)),
+                  Text(context.catalogTitle(g.title), style: AppTheme.display(20)),
                   const SizedBox(height: 2),
                   Text(rupees(g.priceInr), style: GoogleFonts.poppins(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.plum)),
                 ]),
@@ -110,7 +113,7 @@ class _ContributePageState extends ConsumerState<ContributePage> {
             ],
           ),
           const SizedBox(height: 22),
-          const Center(child: Text("Let's contribute together!", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+          Center(child: Text(context.tr("Let's contribute together!"), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
@@ -123,7 +126,7 @@ class _ContributePageState extends ConsumerState<ContributePage> {
             Text('${g.fundedPercent}%', style: const TextStyle(fontWeight: FontWeight.w700)),
           ]),
           const SizedBox(height: 22),
-          Text('Choose Contribution Amount', style: AppTheme.display(17)),
+          Text(context.tr('Choose Contribution Amount'), style: AppTheme.display(17)),
           const SizedBox(height: 12),
           Wrap(
             spacing: 10,
@@ -140,7 +143,7 @@ class _ContributePageState extends ConsumerState<ContributePage> {
                   }),
                 ),
               ChoiceChip(
-                label: Text('Remaining ${rupees(remaining)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                label: Text('${context.tr('Remaining')} ${rupees(remaining)}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 selected: _amount == remaining && _custom.text.isEmpty,
                 selectedColor: AppColors.plumSoft,
                 onSelected: (_) => setState(() {
@@ -156,28 +159,28 @@ class _ContributePageState extends ConsumerState<ContributePage> {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)],
             onChanged: (v) => setState(() => _amount = int.tryParse(v)),
-            decoration: InputDecoration(hintText: 'Other amount (max ${rupees(remaining)})', prefixText: '₹ '),
+            decoration: InputDecoration(hintText: '${context.tr('Other amount (max')} ${rupees(remaining)})', prefixText: '₹ '),
           ),
           const SizedBox(height: 14),
           TextField(
             controller: _message,
             maxLength: 300,
             maxLines: 2,
-            decoration: const InputDecoration(hintText: 'Message for the host (optional)'),
+            decoration: InputDecoration(hintText: context.tr('Message for the host (optional)')),
           ),
           const SizedBox(height: 6),
           PrimaryButton(
-            label: _amount == null ? 'Confirm pledge' : 'Confirm pledge of ${rupees(_amount!)}',
+            label: _amount == null ? context.tr('Confirm pledge') : '${context.tr('Confirm pledge of')} ${rupees(_amount!)}',
             loading: _loading,
             onPressed: () => _confirm(g),
           ),
           const SizedBox(height: 12),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.handshake_outlined, size: 18, color: AppColors.success),
-              SizedBox(width: 6),
-              Flexible(child: Text('No online payment — hand your contribution to the host directly', style: TextStyle(color: AppColors.muted, fontSize: 12))),
+              const Icon(Icons.handshake_outlined, size: 18, color: AppColors.success),
+              const SizedBox(width: 6),
+              Flexible(child: Text(context.tr('No online payment — hand your contribution to the host directly'), style: const TextStyle(color: AppColors.muted, fontSize: 12))),
             ],
           ),
         ],

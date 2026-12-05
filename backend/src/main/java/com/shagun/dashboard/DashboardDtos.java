@@ -7,7 +7,8 @@ import java.util.List;
 public final class DashboardDtos {
     private DashboardDtos() {}
 
-    public record ActivityDto(Long id, ActivityType type, String text, Instant createdAt) {}
+    public record ActivityDto(Long id, ActivityType type, String text, Instant createdAt,
+                              String actorName, String giftTitle, Long amountInr) {}
 
     public record DashboardResponse(Long eventId, String title, String code, String status, long totalGifts,
                                     long giftsReserved, long guestsVisited, long groupFundInr,

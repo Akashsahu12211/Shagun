@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -100,7 +101,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
       await _savePicks(ref.read(catalogProvider).valueOrNull ?? const []);
       if (mounted) {
         context.go('/events');
-        showMessage(context, 'Draft saved');
+        showMessage(context, context.tr('Draft saved'));
       }
     } catch (e) {
       if (mounted) showMessage(context, ApiFailure.from(e).message, error: true);
@@ -142,7 +143,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
                   unselectedLabelColor: AppColors.muted,
                   indicatorColor: AppColors.plum,
                   labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 13.5),
-                  tabs: [const Tab(text: 'Add gifts'), Tab(text: 'Your list ($count)')],
+                  tabs: [Tab(text: context.tr('Add gifts')), Tab(text: '${context.tr('Your list')} ($count)')],
                 ),
               ],
             ),
@@ -155,11 +156,11 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
             decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.border))),
             child: Row(
               children: [
-                Expanded(child: SecondaryButton(label: 'Save Draft', onPressed: _busy ? null : _saveDraft)),
+                Expanded(child: SecondaryButton(label: context.tr('Save Draft'), onPressed: _busy ? null : _saveDraft)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: PrimaryButton(
-                    label: _picks.isEmpty ? 'Continue →' : 'Continue (${_picks.length}) →',
+                    label: _picks.isEmpty ? '${context.tr('Continue')} →' : '${context.tr('Continue')} (${_picks.length}) →',
                     loading: _busy,
                     onPressed: _continue,
                   ),
@@ -186,7 +187,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
             onChanged: (v) => setState(() => _query = v.trim()),
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Search products... or paste URL',
+              hintText: context.tr('Search products... or paste URL'),
               suffixIcon: _query.isEmpty
                   ? const Icon(Icons.search_rounded)
                   : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() {
@@ -206,7 +207,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(c.label),
+                    label: Text(context.tr(c.label)),
                     selected: _category == c.key,
                     selectedColor: AppColors.plum,
                     labelStyle: TextStyle(color: _category == c.key ? Colors.white : AppColors.ink, fontWeight: FontWeight.w600, fontSize: 12.5),
@@ -224,7 +225,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
             data: (items) {
               final filtered = items
                   .where((i) => _category == 'ALL' || i.category == _category)
-                  .where((i) => _looksLikeUrl || _query.isEmpty || i.title.toLowerCase().contains(_query.toLowerCase()))
+                  .where((i) => _looksLikeUrl || _query.isEmpty || i.title.toLowerCase().contains(_query.toLowerCase()) || context.tr(i.title).toLowerCase().contains(_query.toLowerCase()))
                   .toList();
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -237,7 +238,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
                       child: Row(children: [
                         const Icon(Icons.link_rounded, color: AppColors.plum),
                         const SizedBox(width: 12),
-                        const Expanded(child: Text('Add this product from the link', style: TextStyle(fontWeight: FontWeight.w600))),
+                        Expanded(child: Text(context.tr('Add this product from the link'), style: TextStyle(fontWeight: FontWeight.w600))),
                         _fetchingLink
                             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.plum))
                             : const Icon(Icons.arrow_forward_rounded, color: AppColors.plum),
@@ -250,7 +251,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
                         if (saved) _afterGiftsChanged();
                       },
                       icon: const Icon(Icons.add_rounded),
-                      label: const Text('Add your own item'),
+                      label: Text(context.tr('Add your own item')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.plum,
                         minimumSize: const Size.fromHeight(46),
@@ -260,7 +261,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
                     ),
                   const SizedBox(height: 14),
                   if (!_looksLikeUrl && filtered.isEmpty)
-                    const Padding(padding: EdgeInsets.only(top: 30), child: EmptyState(emoji: '🔍', title: 'Nothing found', subtitle: 'Try another word or add your own item.'))
+                    Padding(padding: const EdgeInsets.only(top: 30), child: EmptyState(emoji: '🔍', title: context.tr('Nothing found'), subtitle: context.tr('Try another word or add your own item.')))
                   else if (!_looksLikeUrl)
                     AdaptiveTiles(
                       minTileWidth: 96,
@@ -300,7 +301,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
       error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(eventGiftsProvider(widget.eventId))),
       data: (list) {
         if (list.isEmpty) {
-          return const EmptyState(emoji: '🎁', title: 'Your list is empty', subtitle: 'Pick items from "Add gifts" and tap Continue.');
+          return EmptyState(emoji: '🎁', title: context.tr('Your list is empty'), subtitle: context.tr('Pick items from "Add gifts" and tap Continue.'));
         }
         final sorted = sortGifts(list, _giftSort);
         return Column(children: [
@@ -309,11 +310,11 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
             child: DropdownButtonFormField<GiftSort>(
               initialValue: _giftSort,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Sort gifts'),
-              items: const [
-                DropdownMenuItem(value: GiftSort.priority, child: Text('Priority')),
-                DropdownMenuItem(value: GiftSort.priceLow, child: Text('Price: low to high', overflow: TextOverflow.ellipsis)),
-                DropdownMenuItem(value: GiftSort.priceHigh, child: Text('Price: high to low', overflow: TextOverflow.ellipsis)),
+              decoration: InputDecoration(labelText: context.tr('Sort gifts')),
+              items: [
+                DropdownMenuItem(value: GiftSort.priority, child: Text(context.tr('Priority'))),
+                DropdownMenuItem(value: GiftSort.priceLow, child: Text(context.tr('Price: low to high'), overflow: TextOverflow.ellipsis)),
+                DropdownMenuItem(value: GiftSort.priceHigh, child: Text(context.tr('Price: high to low'), overflow: TextOverflow.ellipsis)),
               ],
               onChanged: (value) { if (value != null) setState(() => _giftSort = value); },
             ),
@@ -326,7 +327,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
             gift: sorted[i],
             onReceived: () async {
               final received = !sorted[i].received;
-              final ok = await confirmDialog(context, title: received ? 'Mark as received?' : 'Undo received status?', message: received ? 'Mark the entire gift as received. Guests will not be able to change their picks until you undo this.' : 'Guests can change their picks again.', confirmLabel: received ? 'Mark received' : 'Undo');
+              final ok = await confirmDialog(context, title: received ? context.tr('Mark as received?') : context.tr('Undo received status?'), message: received ? context.tr('Mark the entire gift as received. Guests will not be able to change their picks until you undo this.') : context.tr('Guests can change their picks again.'), confirmLabel: received ? context.tr('Mark received') : context.tr('Undo'));
               if (!ok) return;
               try {
                 await ref.read(giftRepositoryProvider).setReceived(widget.eventId, sorted[i].id, received);
@@ -340,7 +341,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
               if (saved) _afterGiftsChanged();
             },
             onDelete: () async {
-              final ok = await confirmDialog(context, title: 'Remove gift?', message: 'Remove "${sorted[i].title}" from your registry?', confirmLabel: 'Remove', danger: true);
+              final ok = await confirmDialog(context, title: context.tr('Remove gift?'), message: 'Remove "${sorted[i].title}" from your registry?', confirmLabel: context.tr('Remove'), danger: true);
               if (!ok) return;
               try {
                 await ref.read(giftRepositoryProvider).delete(widget.eventId, sorted[i].id);
@@ -386,7 +387,7 @@ class _CatalogTile extends StatelessWidget {
             children: [
               Center(child: GiftArt(category: item.category, emoji: item.emoji, size: 70, radius: 12)),
               const SizedBox(height: 6),
-              Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.2)),
+              Text(context.tr(item.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.2)),
               const SizedBox(height: 2),
               Text(rupees(item.priceInr), style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.plum)),
               const SizedBox(height: 8),
@@ -397,8 +398,8 @@ class _CatalogTile extends StatelessWidget {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: added
-                          ? const StatusPill('Added', background: AppColors.successSoft, foreground: AppColors.success)
-                          : StatusPill(priorityOf(shownPriority).label, background: style.$1, foreground: style.$2, onTap: selected ? onCyclePriority : null),
+                          ? StatusPill(context.tr('Added'), background: AppColors.successSoft, foreground: AppColors.success)
+                          : StatusPill(context.tr(priorityOf(shownPriority).label), background: style.$1, foreground: style.$2, onTap: selected ? onCyclePriority : null),
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -434,7 +435,7 @@ class _ListedGift extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(gift.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(context.catalogTitle(gift.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text('${rupees(gift.priceInr)}${gift.quantity > 1 ? '  ×${gift.quantity}' : ''}', style: GoogleFonts.poppins(fontWeight: FontWeight.w700, color: AppColors.plum, fontSize: 13)),
                 const SizedBox(height: 6),
@@ -442,9 +443,9 @@ class _ListedGift extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 4,
                   children: [
-                    StatusPill(priorityOf(gift.priority).label, background: style.$1, foreground: style.$2),
+                    StatusPill(context.tr(priorityOf(gift.priority).label), background: style.$1, foreground: style.$2),
                     if (!gift.isAvailable)
-                      StatusPill(gift.received ? 'Received' : (gift.status == 'RESERVED' ? 'Reserved' : (gift.status == 'FUNDED' ? 'Funded' : 'Funding ${gift.fundedPercent}%')),
+                      StatusPill(context.giftStatus(gift.received ? 'Received' : (gift.status == 'RESERVED' ? 'Reserved' : (gift.status == 'FUNDED' ? 'Funded' : 'Funding ${gift.fundedPercent}%'))),
                           background: AppColors.plumSoft, foreground: AppColors.plum),
                   ],
                 ),
@@ -454,9 +455,9 @@ class _ListedGift extends StatelessWidget {
           PopupMenuButton<String>(
             onSelected: (v) { if (v == 'edit') { onEdit(); } else if (v == 'received') { onReceived(); } else { onDelete(); } },
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'edit', child: Text('Edit')),
-              PopupMenuItem(value: 'received', child: Text(gift.received ? 'Undo received' : 'Mark received')),
-              const PopupMenuItem(value: 'delete', child: Text('Remove')),
+              PopupMenuItem(value: 'edit', child: Text(context.tr('Edit'))),
+              PopupMenuItem(value: 'received', child: Text(gift.received ? context.tr('Undo received') : context.tr('Mark received'))),
+              PopupMenuItem(value: 'delete', child: Text(context.tr('Remove'))),
             ],
           ),
         ],

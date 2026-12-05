@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -62,7 +63,7 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = ApiFailure.from(e).message;
+          _error = context.tr(ApiFailure.from(e).message);
           _otp.clear();
         });
       }
@@ -76,10 +77,10 @@ class _OtpPageState extends ConsumerState<OtpPage> {
       await ref.read(authRepositoryProvider).requestOtp(widget.mobile);
       if (mounted) {
         _startTimer();
-        showMessage(context, 'New OTP sent');
+        showMessage(context, context.tr('New OTP sent'));
       }
     } catch (e) {
-      if (mounted) showMessage(context, ApiFailure.from(e).message, error: true);
+      if (mounted) showMessage(context, context.tr(ApiFailure.from(e).message), error: true);
     }
   }
 
@@ -94,9 +95,9 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 12),
-              Text('Verify your number', style: AppTheme.display(28)),
+              Text(context.tr('Verify your number'), style: AppTheme.display(28)),
               const SizedBox(height: 8),
-              Text('Enter the 6-digit code sent to +91 ${widget.mobile}', style: const TextStyle(color: AppColors.muted, height: 1.5)),
+              Text('${context.tr('Enter the 6-digit code sent to')} +91 ${widget.mobile}', style: const TextStyle(color: AppColors.muted, height: 1.5)),
               const SizedBox(height: 30),
               TextField(
                 controller: _otp,
@@ -112,12 +113,12 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                 decoration: InputDecoration(hintText: '······', errorText: _error),
               ),
               const SizedBox(height: 22),
-              PrimaryButton(label: 'Verify & continue', loading: _loading, onPressed: _otp.text.length == 6 ? _verify : null),
+              PrimaryButton(label: context.tr('Verify & continue'), loading: _loading, onPressed: _otp.text.length == 6 ? _verify : null),
               const SizedBox(height: 18),
               Center(
                 child: _seconds > 0
-                    ? Text('Resend OTP in ${_seconds}s', style: const TextStyle(color: AppColors.muted))
-                    : TextButton(onPressed: _resend, child: const Text('Resend OTP', style: TextStyle(fontWeight: FontWeight.w700))),
+                    ? Text('${context.tr('Resend OTP in')} ${_seconds}s', style: const TextStyle(color: AppColors.muted))
+                    : TextButton(onPressed: _resend, child: Text(context.tr('Resend OTP'), style: TextStyle(fontWeight: FontWeight.w700))),
               ),
             ],
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shagun/core/network/api_client.dart';
@@ -95,7 +96,7 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
   Future<void> _fetch() async {
     final url = _url.text.trim();
     if (!url.startsWith('http')) {
-      showMessage(context, 'Paste a full product link starting with https://', error: true);
+      showMessage(context, context.tr('Paste a full product link starting with https://'), error: true);
       return;
     }
     setState(() => _fetching = true);
@@ -151,7 +152,7 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
           children: [
-            Text(editing ? 'Edit gift' : 'Add your own item', style: AppTheme.display(21)),
+            Text(editing ? context.tr('Edit gift') : context.tr('Add your own item'), style: AppTheme.display(21)),
             const SizedBox(height: 14),
             Row(children: [
               GiftArt(category: _category, imageUrl: _imageUrl, size: 60),
@@ -159,9 +160,9 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
               Expanded(child: TextButton.icon(
                 onPressed: _uploading ? null : _choosePhoto,
                 icon: const Icon(Icons.add_a_photo_outlined),
-                label: Text(_uploading ? 'Uploading...' : 'Choose a photo'),
+                label: Text(_uploading ? context.tr('Uploading...') : context.tr('Choose a photo')),
               )),
-              if (_imageUrl != null) IconButton(tooltip: 'Remove photo', onPressed: _uploading ? null : () => setState(() => _imageUrl = null), icon: const Icon(Icons.close)),
+              if (_imageUrl != null) IconButton(tooltip: context.tr('Remove photo'), onPressed: _uploading ? null : () => setState(() => _imageUrl = null), icon: const Icon(Icons.close)),
             ]),
             const SizedBox(height: 14),
             if (!editing) ...[
@@ -172,7 +173,7 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
                     child: TextFormField(
                       controller: _url,
                       keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(hintText: 'Paste Amazon / Flipkart link'),
+                      decoration: InputDecoration(hintText: context.tr('Paste Amazon / Flipkart link')),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -183,7 +184,7 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
                       style: FilledButton.styleFrom(backgroundColor: AppColors.plum, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                       child: _fetching
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Text('Fetch'),
+                          : Text(context.tr('Fetch')),
                     ),
                   ),
                 ],
@@ -195,8 +196,8 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
               controller: _title,
               maxLength: 150,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'e.g. Refrigerator', counterText: ''),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Gift name is required' : null,
+              decoration: InputDecoration(hintText: context.tr('e.g. Refrigerator'), counterText: ''),
+              validator: (v) => (v == null || v.trim().isEmpty) ? context.tr('Gift name is required') : null,
             ),
             const SizedBox(height: 14),
             _label('Approx. price (₹) *'),
@@ -206,8 +207,8 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
               decoration: const InputDecoration(hintText: '35000', prefixText: '₹ '),
               validator: (v) {
                 final n = int.tryParse((v ?? '').trim());
-                if (n == null || n < 1) return 'Enter a valid price';
-                if (n > 10000000) return 'Price is too high';
+                if (n == null || n < 1) return context.tr('Enter a valid price');
+                if (n > 10000000) return context.tr('Price is too high');
                 return null;
               },
             ),
@@ -219,7 +220,7 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
               children: [
                 for (final c in categories)
                   ChoiceChip(
-                    label: Text('${c.emoji} ${c.label}'),
+                    label: Text('${c.emoji} ${context.tr(c.label)}'),
                     selected: _category == c.key,
                     selectedColor: AppColors.plumSoft,
                     onSelected: (_) => setState(() => _category = c.key),
@@ -233,7 +234,7 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
               children: [
                 for (final p in priorities)
                   ChoiceChip(
-                    label: Text('${p.emoji} ${p.label}'),
+                    label: Text('${p.emoji} ${context.tr(p.label)}'),
                     selected: _priority == p.key,
                     selectedColor: AppColors.plumSoft,
                     onSelected: (_) => setState(() => _priority = p.key),
@@ -251,9 +252,9 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Allow group gifting', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+              title: Text(context.tr('Allow group gifting'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
               subtitle: Text(
-                _quantity > 1 ? 'Only available when you need 1 piece' : 'Guests can pledge an amount together',
+                _quantity > 1 ? context.tr('Only available when you need 1 piece') : context.tr('Guests can pledge an amount together'),
                 style: const TextStyle(fontSize: 12),
               ),
               value: _quantity == 1 && _group,
@@ -264,9 +265,9 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
             TextFormField(controller: _store, maxLength: 60, decoration: const InputDecoration(hintText: 'Amazon', counterText: '')),
             const SizedBox(height: 14),
             _label('Note for guests (optional)'),
-            TextFormField(controller: _note, maxLength: 300, maxLines: 2, decoration: const InputDecoration(hintText: 'A fridge for our new home ❤️', counterText: '')),
+            TextFormField(controller: _note, maxLength: 300, maxLines: 2, decoration: InputDecoration(hintText: context.tr('A fridge for our new home ❤️'), counterText: '')),
             const SizedBox(height: 16),
-            PrimaryButton(label: editing ? 'Save changes' : 'Add to registry', loading: _saving || _uploading, onPressed: _uploading ? null : _save),
+            PrimaryButton(label: editing ? context.tr('Save changes') : context.tr('Add to registry'), loading: _saving || _uploading, onPressed: _uploading ? null : _save),
           ],
         ),
       ),
@@ -275,7 +276,7 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
 
   Widget _label(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 6, left: 2),
-        child: Text(t, style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.muted)),
+        child: Text(context.tr(t), style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.muted)),
       );
 }
 

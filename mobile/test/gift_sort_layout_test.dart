@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,6 +8,25 @@ import 'package:shagun/features/gifts/gift_repository.dart';
 import 'package:shagun/features/gifts/registry_builder_page.dart';
 
 void main() {
+  testWidgets('Hindi product search finds a translated catalog item', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    tester.view.physicalSize = const Size(640, 1136);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      eventGiftsProvider(1).overrideWith((ref) async => []),
+      catalogProvider.overrideWith((ref) async => [
+        const CatalogItem(id: 1, title: 'Refrigerator', category: 'HOME', priceInr: 1000, emoji: '🧊'),
+      ]),
+    ], child: const MaterialApp(locale: Locale('hi'), supportedLocales: [Locale('en'), Locale('hi')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates, home: RegistryBuilderPage(eventId: 1))));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'रेफ्रिजरेटर');
+    await tester.pumpAndSettle();
+    expect(find.byWidgetPredicate((widget) => widget is Text && widget.data == 'रेफ्रिजरेटर'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('host sorting works on a small screen', (tester) async {
     GoogleFonts.config.allowRuntimeFetching = false;
     tester.view.physicalSize = const Size(640, 1136);

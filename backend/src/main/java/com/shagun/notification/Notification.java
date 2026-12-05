@@ -22,6 +22,9 @@ public class Notification extends BaseEntity {
     @Column(nullable = false, length = 300)
     private String message;
 
+    @Column(name = "message_hi", length = 300)
+    private String messageHi;
+
     @Column(name = "is_read", nullable = false)
     private boolean read;
 
@@ -35,11 +38,17 @@ public class Notification extends BaseEntity {
         this.message = message;
     }
 
+    public Notification(long userId, long actorUserId, long eventId, Long giftId, String message, String messageHi) {
+        this(userId, actorUserId, eventId, giftId, message);
+        this.messageHi = messageHi;
+    }
+
     public Long getUserId() { return userId; }
     public Long getActorUserId() { return actorUserId; }
     public Long getEventId() { return eventId; }
     public Long getGiftId() { return giftId; }
     public String getMessage() { return message; }
+    public String getMessageHi() { return messageHi; }
     public boolean isRead() { return read; }
     public void markRead() { read = true; }
 }
