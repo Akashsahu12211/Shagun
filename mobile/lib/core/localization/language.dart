@@ -197,6 +197,7 @@ const Map<String, String> _hindi = {
   'Recently opened': 'हाल में खोली गईं',
   'Try again': 'दोबारा कोशिश करें',
   "Can't reach Shagun. Check your internet connection.": 'Shagun से संपर्क नहीं हो पाया। अपना इंटरनेट कनेक्शन जाँचें।',
+  'Some registries could not be loaded.': 'कुछ रजिस्ट्री लोड नहीं हो पाईं।',
   'Something went wrong. Please try again.': 'कुछ गड़बड़ हुई। कृपया दोबारा कोशिश करें।',
   'Notifications': 'सूचनाएँ',
   'unread': 'अपठित',

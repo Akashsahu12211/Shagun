@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shagun/core/localization/language.dart';
+import 'package:shagun/core/network/api_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -21,8 +22,11 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
-    final mine = ref.watch(myEventsProvider).valueOrNull ?? const <EventModel>[];
-    final joined = ref.watch(joinedRegistriesProvider).valueOrNull ?? const [];
+    final mineState = ref.watch(myEventsProvider);
+    final joinedState = ref.watch(joinedRegistriesProvider);
+    final mine = mineState.valueOrNull ?? const <EventModel>[];
+    final joined = joinedState.valueOrNull ?? const [];
+    final errors = [if (mineState.hasError) mineState.error!, if (joinedState.hasError) joinedState.error!];
     final first = user?.firstName ?? '';
     return Scaffold(
       body: SafeArea(
@@ -31,7 +35,11 @@ class HomePage extends ConsumerWidget {
             ref.invalidate(myEventsProvider);
             ref.invalidate(joinedRegistriesProvider);
             ref.invalidate(unreadNotificationsProvider);
-            await ref.read(myEventsProvider.future);
+            try {
+              await ref.read(myEventsProvider.future);
+            } catch (_) {
+              // The inline error and retry action remain available below.
+            }
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -59,6 +67,16 @@ class HomePage extends ConsumerWidget {
               Text(first.isEmpty ? context.tr('Hello 👋') : '${context.tr('Hi')} $first 👋', style: AppTheme.display(26)),
               const SizedBox(height: 2),
               Text(context.tr('What are we celebrating?'), style: TextStyle(color: AppColors.muted)),
+              if (errors.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _RegistryLoadNotice(
+                  networkError: errors.any((error) => ApiFailure.from(error).isNetwork),
+                  onRetry: () {
+                    ref.invalidate(myEventsProvider);
+                    ref.invalidate(joinedRegistriesProvider);
+                  },
+                ),
+              ],
               const SizedBox(height: 14),
               _CodeBar(onTap: () => context.push('/join')),
               const SizedBox(height: 16),
@@ -118,6 +136,34 @@ class HomePage extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _RegistryLoadNotice extends StatelessWidget {
+  const _RegistryLoadNotice({required this.networkError, required this.onRetry});
+  final bool networkError;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      decoration: BoxDecoration(color: AppColors.warnSoft, borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.cloud_off_outlined, color: AppColors.warn, size: 22),
+          const SizedBox(width: 10),
+          Expanded(child: Text(context.tr(networkError
+              ? "Can't reach Shagun. Check your internet connection."
+              : 'Some registries could not be loaded.'), style: const TextStyle(height: 1.4))),
+        ]),
+        Align(alignment: Alignment.centerRight, child: TextButton(
+          onPressed: onRetry,
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          child: Text(context.tr('Try again')),
+        )),
+      ]),
     );
   }
 }
