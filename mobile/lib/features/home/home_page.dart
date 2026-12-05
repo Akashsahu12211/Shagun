@@ -35,11 +35,17 @@ class HomePage extends ConsumerWidget {
             ref.invalidate(myEventsProvider);
             ref.invalidate(joinedRegistriesProvider);
             ref.invalidate(unreadNotificationsProvider);
-            try {
-              await ref.read(myEventsProvider.future);
-            } catch (_) {
-              // The inline error and retry action remain available below.
+            Future<void> waitFor(Future<Object?> request) async {
+              try {
+                await request;
+              } catch (_) {
+                // The inline error and retry action remain available below.
+              }
             }
+            await Future.wait([
+              waitFor(ref.read(myEventsProvider.future)),
+              waitFor(ref.read(joinedRegistriesProvider.future)),
+            ]);
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),

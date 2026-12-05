@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import 'package:shagun/features/events/event_repository.dart';
 import 'package:shagun/features/home/home_page.dart';
 import 'package:shagun/features/notifications/notifications.dart';
 import 'package:shagun/features/registry/registry_repository.dart';
+import 'package:shagun/features/registry/registry_models.dart';
 
 class TestAuth extends AuthController {
   @override
@@ -17,6 +20,31 @@ class TestAuth extends AuthController {
 }
 
 void main() {
+  testWidgets('home refresh waits for joined registries as well as hosted registries', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    final joinedRefresh = Completer<List<JoinedRegistry>>();
+    var joinedLoads = 0;
+    await tester.pumpWidget(ProviderScope(overrides: [
+      authControllerProvider.overrideWith(TestAuth.new),
+      unreadNotificationsProvider.overrideWith((ref) async => 0),
+      myEventsProvider.overrideWith((ref) async => []),
+      joinedRegistriesProvider.overrideWith((ref) {
+        joinedLoads++;
+        return joinedLoads == 1 ? Future.value([]) : joinedRefresh.future;
+      }),
+    ], child: const MaterialApp(home: HomePage())));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, 400));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(joinedLoads, 2);
+    expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+    joinedRefresh.complete([]);
+    await tester.pumpAndSettle();
+    expect(find.byType(RefreshProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('home shows a connection error and reloads registries on retry', (tester) async {
     GoogleFonts.config.allowRuntimeFetching = false;
     tester.view.physicalSize = const Size(640, 1136);
