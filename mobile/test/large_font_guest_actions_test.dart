@@ -13,14 +13,14 @@ const gift = Gift(id: 1, title: 'A gift for a special occasion', category: 'HOME
   reservedCount: 0, pledgedInr: 2000, contributorCount: 1, fundedPercent: 4, reservedByMe: false);
 
 void main() {
-  Future<void> setup(WidgetTester tester, Widget child, {Locale locale = const Locale('en')}) async {
+  Future<void> setup(WidgetTester tester, Widget child, {Locale locale = const Locale('en'), VoidCallback? onLoad}) async {
     GoogleFonts.config.allowRuntimeFetching = false;
     tester.view.physicalSize = const Size(640, 1136);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(ProviderScope(overrides: [
-      giftDetailProvider((code: 'test', id: 1)).overrideWith((ref) async => gift),
+      giftDetailProvider((code: 'test', id: 1)).overrideWith((ref) async { onLoad?.call(); return gift; }),
     ], child: MaterialApp(locale: locale, supportedLocales: const [Locale('en'), Locale('hi')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates, builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)), child: child!), home: child)));
@@ -38,10 +38,18 @@ void main() {
   });
 
   testWidgets('contribution form remains usable at large text', (tester) async {
-    await setup(tester, const ContributePage(code: 'test', giftId: 1));
+    var loads = 0;
+    await setup(tester, const ContributePage(code: 'test', giftId: 1), onLoad: () => loads++);
     await tester.scrollUntilVisible(find.text('₹1,000'), 180, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('₹1,000'));
     await tester.pumpAndSettle();
+    tester.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+    await tester.pump();
+    await tester.drag(find.byType(ListView).first, const Offset(0, 300));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(loads, greaterThanOrEqualTo(2));
     await tester.scrollUntilVisible(find.text('Confirm pledge of ₹1,000'), 180, scrollable: find.byType(Scrollable).first);
     expect(find.text('Confirm pledge of ₹1,000'), findsOneWidget);
     expect(tester.takeException(), isNull);

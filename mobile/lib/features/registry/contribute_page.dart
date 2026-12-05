@@ -81,7 +81,17 @@ class _ContributePageState extends ConsumerState<ContributePage> {
       body: gift.when(
         loading: () => const SkeletonList(count: 3, height: 120),
         error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(giftDetailProvider(_key))),
-        data: _content,
+        data: (g) => RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(giftDetailProvider(_key));
+            try {
+              await ref.read(giftDetailProvider(_key).future);
+            } catch (_) {
+              // The error state offers a retry if the refresh fails.
+            }
+          },
+          child: _content(g),
+        ),
       ),
     );
   }
@@ -97,6 +107,7 @@ class _ContributePageState extends ConsumerState<ContributePage> {
     final quick = _quick.where((a) => a <= remaining).toList();
     return SafeArea(
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
           Row(
