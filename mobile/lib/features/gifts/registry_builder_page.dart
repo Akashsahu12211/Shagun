@@ -371,43 +371,53 @@ class _CatalogTile extends StatelessWidget {
     final selected = priority != null;
     final shownPriority = priority ?? defaultPriorityFor(item.priceInr);
     final style = _priorityStyles[shownPriority]!;
-    return GestureDetector(
-      onTap: added ? null : onToggle,
+    return Semantics(
+      button: !added,
+      selected: selected,
       child: Opacity(
         opacity: added ? 0.55 : 1,
-        child: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.white,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: added ? null : onToggle,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? AppColors.plum : AppColors.border, width: selected ? 2 : 1),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(child: GiftArt(category: item.category, emoji: item.emoji, size: 70, radius: 12)),
-              const SizedBox(height: 6),
-              Text(context.tr(item.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.2)),
-              const SizedBox(height: 2),
-              Text(rupees(item.priceInr), style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.plum)),
-              const SizedBox(height: 8),
-              const Spacer(),
-              Row(
+            child: Ink(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: selected ? AppColors.plum : AppColors.border, width: selected ? 2 : 1),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: added
-                          ? StatusPill(context.tr('Added'), background: AppColors.successSoft, foreground: AppColors.success)
-                          : StatusPill(context.tr(priorityOf(shownPriority).label), background: style.$1, foreground: style.$2, onTap: selected ? onCyclePriority : null),
-                    ),
+                  Center(child: GiftArt(category: item.category, emoji: item.emoji, size: 70, radius: 12)),
+                  const SizedBox(height: 6),
+                  Text(context.tr(item.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.2)),
+                  const SizedBox(height: 2),
+                  Text(rupees(item.priceInr), style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.plum)),
+                  const SizedBox(height: 8),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: added
+                              ? StatusPill(context.tr('Added'), background: AppColors.successSoft, foreground: AppColors.success)
+                              : StatusPill(context.tr(priorityOf(shownPriority).label), background: style.$1, foreground: style.$2, onTap: selected ? onCyclePriority : null),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(added ? Icons.check_circle_rounded : (selected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded),
+                          size: 20, color: selected || added ? AppColors.plum : AppColors.border),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  Icon(added ? Icons.check_circle_rounded : (selected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded),
-                      size: 20, color: selected || added ? AppColors.plum : AppColors.border),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),

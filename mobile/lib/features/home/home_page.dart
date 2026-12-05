@@ -42,9 +42,12 @@ class HomePage extends ConsumerWidget {
                   const Expanded(child: ShagunLogo(size: 26)),
                   const NotificationsBell(),
                   const SizedBox(width: 12),
-                  GestureDetector(
-                    onTap: () => context.go('/profile'),
-                    child: CircleAvatar(
+                  IconButton(
+                    tooltip: context.tr('Profile'),
+                    onPressed: () => context.go('/profile'),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    icon: CircleAvatar(
                       radius: 19,
                       backgroundColor: AppColors.plumSoft,
                       child: Text(initials(user?.name ?? ''), style: GoogleFonts.poppins(fontWeight: FontWeight.w700, color: AppColors.plum, fontSize: 13)),

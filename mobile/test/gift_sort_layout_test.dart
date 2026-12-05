@@ -25,6 +25,12 @@ void main() {
     await tester.enterText(find.byType(TextField), 'रेफ्रिजरेटर');
     await tester.pumpAndSettle();
     expect(find.byWidgetPredicate((widget) => widget is Text && widget.data == 'रेफ्रिजरेटर'), findsOneWidget);
+    await tester.tap(find.byWidgetPredicate((widget) => widget is Text && widget.data == 'रेफ्रिजरेटर'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.check_box_rounded), findsOneWidget);
+    await tester.tap(find.byWidgetPredicate((widget) => widget is Text && widget.data == 'रेफ्रिजरेटर'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.check_box_outline_blank_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('host sorting works on a small screen', (tester) async {
