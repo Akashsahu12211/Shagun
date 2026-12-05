@@ -71,6 +71,7 @@ class ProfilePage extends ConsumerWidget {
           const SizedBox(height: 12),
           AppCard(
             onTap: () => showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+              scrollable: true,
               title: Text(context.tr('Choose language')),
               content: Column(mainAxisSize: MainAxisSize.min, children: [
                 for (final choice in const [(Locale('en'), 'English'), (Locale('hi'), 'हिन्दी')])

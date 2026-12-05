@@ -255,6 +255,7 @@ Future<bool> confirmDialog(BuildContext context, {required String title, require
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       backgroundColor: Colors.white,
       title: Text(title, style: AppTheme.display(19)),
       content: Text(message),

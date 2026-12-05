@@ -102,6 +102,7 @@ class _EventCard extends ConsumerWidget {
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (context) => AlertDialog(
+                    scrollable: true,
                     title: Text(deleting ? context.tr('Delete this registry?') : context.tr('Close this registry?')),
                     content: Text(deleting
                         ? context.tr('It will be removed from your list and closed to guests. Existing guest picks remain in their history. You cannot restore it from the app.')

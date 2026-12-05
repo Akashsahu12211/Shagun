@@ -68,4 +68,26 @@ void main() {
     expect(find.text('दोबारा कोशिश करें'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('home fits a small phone with large system text', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    tester.view.physicalSize = const Size(640, 1136);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      authControllerProvider.overrideWith(TestAuth.new),
+      unreadNotificationsProvider.overrideWith((ref) async => 0),
+      myEventsProvider.overrideWith((ref) async => []),
+      joinedRegistriesProvider.overrideWith((ref) async => []),
+    ], child: MaterialApp(
+      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(
+        textScaler: const TextScaler.linear(2)), child: child!),
+      home: const HomePage(),
+    )));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Popular Occasions'), 250);
+    await tester.scrollUntilVisible(find.text('How it works'), 250);
+    expect(tester.takeException(), isNull);
+  });
 }

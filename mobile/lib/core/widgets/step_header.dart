@@ -12,6 +12,14 @@ class StepHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${context.tr('Step')} ${current + 1} ${context.tr('of')} ${labels.length} · ${context.tr(labels[current])}',
+            style: GoogleFonts.poppins(fontWeight: FontWeight.w700, color: AppColors.plum, fontSize: 12)),
+        const SizedBox(height: 8),
+        LinearProgressIndicator(value: (current + 1) / labels.length, color: AppColors.plum, backgroundColor: AppColors.border),
+      ]);
+    }
     return Row(
       children: [
         for (var i = 0; i < labels.length; i++)

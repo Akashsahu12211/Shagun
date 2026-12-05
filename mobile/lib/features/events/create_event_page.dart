@@ -192,6 +192,7 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                     Text(context.tr('Choose the event type'), style: TextStyle(color: AppColors.muted)),
                     const SizedBox(height: 14),
                     AdaptiveTiles(
+                      minTileWidth: MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4 ? 115 : 84,
                       spacing: 10,
                       children: [
                         for (final o in occasions)

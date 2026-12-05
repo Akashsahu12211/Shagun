@@ -44,6 +44,16 @@ class NotificationsBell extends ConsumerWidget {
 class NotificationsPage extends ConsumerWidget {
   const NotificationsPage({super.key});
 
+  Future<void> _markAllRead(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(apiClientProvider).dio.put('/me/notifications/read-all');
+      ref.invalidate(notificationsProvider);
+      ref.invalidate(unreadNotificationsProvider);
+    } catch (_) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('Could not update notifications. Please try again.'))));
+    }
+  }
+
   Future<void> _read(BuildContext context, WidgetRef ref, Map<String, dynamic> item) async {
     try {
       await ref.read(apiClientProvider).dio.put('/me/notifications/${item['id']}/read');
@@ -68,15 +78,12 @@ class NotificationsPage extends ConsumerWidget {
     final page = ref.watch(notificationsPageProvider);
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Notifications')), actions: [
-        TextButton(onPressed: () async {
-          try {
-            await ref.read(apiClientProvider).dio.put('/me/notifications/read-all');
-            ref.invalidate(notificationsProvider);
-            ref.invalidate(unreadNotificationsProvider);
-          } catch (_) {
-            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('Could not update notifications. Please try again.'))));
-          }
-        }, child: Text(context.tr('Mark all read'))),
+        if (MediaQuery.textScalerOf(context).scale(14) / 14 <= 1.4) TextButton(onPressed: () => _markAllRead(context, ref),
+            child: Text(context.tr('Mark all read'))) else IconButton(
+          tooltip: context.tr('Mark all read'),
+          icon: const Icon(Icons.done_all_rounded),
+          onPressed: () => _markAllRead(context, ref),
+        ),
       ]),
       bottomNavigationBar: items.maybeWhen(
         data: (list) => page == 0 && list.length < 50 ? null : SafeArea(

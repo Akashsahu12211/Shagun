@@ -206,6 +206,8 @@ const Map<String, String> _hindi = {
   'Share registry': 'रजिस्ट्री साझा करें',
   'Close': 'बंद करें',
   'Back': 'वापस जाएँ',
+  'Step': 'चरण',
+  'of': 'में से',
   'Something went wrong. Please try again.': 'कुछ गड़बड़ हुई। कृपया दोबारा कोशिश करें।',
   'Notifications': 'सूचनाएँ',
   'unread': 'अपठित',
