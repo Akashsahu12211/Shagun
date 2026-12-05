@@ -143,8 +143,13 @@ class SectionTitle extends StatelessWidget {
       children: [
         Expanded(child: Text(title, style: AppTheme.display(19))),
         if (actionLabel != null)
-          GestureDetector(
-            onTap: onAction,
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
             child: Text(actionLabel!, style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.plum)),
           ),
       ],
@@ -213,9 +218,14 @@ class AppCard extends StatelessWidget {
     return Material(
       color: color,
       borderRadius: BorderRadius.circular(18),
+      elevation: onTap == null ? 0 : 1,
+      shadowColor: AppColors.plum.withValues(alpha: 0.16),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
+        splashColor: AppColors.plum.withValues(alpha: 0.10),
+        highlightColor: AppColors.plum.withValues(alpha: 0.05),
         child: Ink(
           padding: padding,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: borderColor)),

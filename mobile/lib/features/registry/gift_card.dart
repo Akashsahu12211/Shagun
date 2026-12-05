@@ -56,11 +56,18 @@ class GiftCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${context.catalogTitle(gift.title)}, ${rupees(gift.priceInr)}, $label',
-      child: GestureDetector(
-        onTap: onOpen,
-        child: Container(
+      child: Material(
+        color: Colors.white,
+        elevation: 1,
+        shadowColor: AppColors.plum.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onOpen,
+          splashColor: AppColors.plum.withValues(alpha: 0.10),
+          child: Ink(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -74,13 +81,14 @@ class GiftCard extends StatelessWidget {
               const Spacer(),
               const SizedBox(height: 10),
               if (canReserve)
-                PrimaryButton(label: context.tr('Reserve'), height: 38, onPressed: onReserve)
+                PrimaryButton(label: context.tr('Reserve'), height: 48, onPressed: onReserve)
               else if (canContribute)
-                PrimaryButton(label: context.tr('Contribute'), height: 38, onPressed: onContribute)
+                PrimaryButton(label: context.tr('Contribute'), height: 48, onPressed: onContribute)
               else
-                SecondaryButton(label: context.tr('View'), height: 38, onPressed: onOpen),
+                SecondaryButton(label: context.tr('View'), height: 48, onPressed: onOpen),
             ],
           ),
+        ),
         ),
       ),
     );

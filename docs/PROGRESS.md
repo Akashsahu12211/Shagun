@@ -138,6 +138,10 @@ Feature CI 47512452204 passed backend and both Flutter versions. An additional i
 
 Feature CI 47516244776 passed backend and both Flutter versions. The same isolated guest also pledged a test amount and saw the Hindi confirmation; no real payment was made. The confirmation wording was adjusted after that observation, with 49 Flutter tests passing afterwards, but the revised wording has not been retested visually in the emulator. Remaining limitations above still apply.
 
+## B7 interaction polish in progress (5 December 2026)
+
+On `feature/ui-polish`, actionable shared cards have subtle elevation and touch feedback, Home occasion cards include an in-app navigation cue, section actions have a 48dp touch target, and wishlist gift cards show touch feedback with 48dp action buttons. Informational cards remain visually distinct from actionable ones. Automated coverage checks a gift card opens separately from its reserve action. An Android emulator test visually inspected the occasion cards and confirmed Wedding opens the registry form; the final arrow direction and taller gift buttons were changed after that build. This is an initial UI pass, not completion of B7: all-screen polish, offline behavior, accessibility and comprehensive device testing remain.
+
 ## B5 cleanup test refinement (5 December 2026)
 
 The cleanup integration test now models a reservation on one gift and group pledges on a separate gift, matching actual app rules. It confirms the unrelated user's messages and both gifts' commitment totals survive, unattributed historical rows are left untouched, and rollback restores every change. Feature CI 47498966425 passed for the preceding commit; the refined test passed locally along with 32 backend tests, five MySQL integration tests, 30 Flutter tests and three 168/168 E2E runs. CI for this documentation/test-only follow-up is pending. Actual account deletion and all previously documented gaps remain open; the scrubber has no API or UI.

@@ -45,6 +45,23 @@ Future<void> _pump(WidgetTester tester, Size size, double textScale, Widget chil
 }
 
 void main() {
+  testWidgets('gift card and its reserve action stay independently tappable', (tester) async {
+    var opened = 0;
+    var reserved = 0;
+    await _pump(tester, const Size(360, 800), 1, AdaptiveTiles(children: [
+      GiftCard(gift: _gift(1), isHost: false, onOpen: () => opened++,
+        onReserve: () => reserved++, onContribute: () {}),
+    ]));
+    await tester.tap(find.text('Refrigerator'));
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+    expect(reserved, 0);
+    await tester.tap(find.text('Reserve'));
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+    expect(reserved, 1);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('gift grid displays Hindi status and fits a small screen', (tester) async {
     tester.view.physicalSize = const Size(640, 1280);
     tester.view.devicePixelRatio = 2;

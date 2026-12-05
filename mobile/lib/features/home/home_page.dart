@@ -324,15 +324,19 @@ class _OccasionTile extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: Icon(Icons.arrow_forward_rounded, size: 15, color: AppColors.plum.withValues(alpha: 0.7)),
+          ),
           Container(
-            width: 54,
-            height: 54,
+            width: 52,
+            height: 52,
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: AppColors.peach, shape: BoxShape.circle),
             child: Text(info.emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 28)),
           ),
-          const SizedBox(height: 8),
-          Text(context.tr(info.label), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 10),
+          Text(context.tr(info.label), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
         ],
       ),
     );
