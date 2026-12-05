@@ -32,7 +32,7 @@ jobs:
       - name: MySQL integration tests
         env:
           DB_URL: jdbc:mysql://localhost:3306/shagun_cleanup_it?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-        run: mvn -B -Dtest=UploadCleanupIT,AttributionIT test
+        run: mvn -B -Dtest=UploadCleanupIT,AttributionIT,DeletionPreflightIT test
         working-directory: backend
       - name: Build
         run: mvn -B -DskipTests package
