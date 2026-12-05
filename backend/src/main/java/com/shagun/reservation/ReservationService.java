@@ -65,7 +65,7 @@ public class ReservationService {
         }
         reservations.save(new Reservation(gift, user, clean(message)));
         activity.record(event.getId(), user, ActivityType.RESERVED, gift.getTitle(), null);
-        notifications.create(event.getHost().getId(), event.getId(), gift.getId(), user.displayName() + " reserved " + gift.getTitle());
+        notifications.create(event.getHost().getId(), user.getId(), event.getId(), gift.getId(), user.displayName() + " reserved " + gift.getTitle());
         return assembler.one(gift, userId);
     }
 
@@ -94,7 +94,7 @@ public class ReservationService {
                 .orElseThrow(() -> ApiException.notFound("You have no active reservation for this gift"));
         r.setStatus(ReservationStatus.CANCELLED);
         activity.record(gift.getEvent().getId(), user, ActivityType.RESERVATION_CANCELLED, gift.getTitle(), null);
-        notifications.create(gift.getEvent().getHost().getId(), gift.getEvent().getId(), gift.getId(), user.displayName() + " cancelled their reservation of " + gift.getTitle());
+        notifications.create(gift.getEvent().getHost().getId(), user.getId(), gift.getEvent().getId(), gift.getId(), user.displayName() + " cancelled their reservation of " + gift.getTitle());
         return assembler.one(gift, userId);
     }
 

@@ -10,6 +10,8 @@ import jakarta.persistence.Table;
 public class Notification extends BaseEntity {
     @Column(name = "user_id", nullable = false)
     private Long userId;
+    @Column(name = "actor_user_id")
+    private Long actorUserId;
 
     @Column(name = "event_id", nullable = false)
     private Long eventId;
@@ -25,14 +27,16 @@ public class Notification extends BaseEntity {
 
     protected Notification() {}
 
-    public Notification(long userId, long eventId, Long giftId, String message) {
+    public Notification(long userId, long actorUserId, long eventId, Long giftId, String message) {
         this.userId = userId;
+        this.actorUserId = actorUserId;
         this.eventId = eventId;
         this.giftId = giftId;
         this.message = message;
     }
 
     public Long getUserId() { return userId; }
+    public Long getActorUserId() { return actorUserId; }
     public Long getEventId() { return eventId; }
     public Long getGiftId() { return giftId; }
     public String getMessage() { return message; }
