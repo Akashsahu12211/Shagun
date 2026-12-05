@@ -93,7 +93,7 @@ void main() {
     expect(giftStatusStyle(gift).$1, 'Received');
   });
   const sizes = <String, Size>{'small 320x640': Size(320, 640), 'normal 360x800': Size(360, 800), 'large 412x915': Size(412, 915)};
-  const scales = [1.0, 1.3];
+  const scales = [1.0, 1.3, 2.0];
 
   for (final sizeEntry in sizes.entries) {
     for (final scale in scales) {

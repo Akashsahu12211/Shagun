@@ -156,6 +156,8 @@ GitHub CI run 47522493595 passed backend and both Flutter versions for 32848a9. 
 
 An updated debug APK built successfully and the revised create screen was visually checked at 2x system font on the Android emulator (`docs/screens/b7-large-text-create.png`). The emulator font setting was restored afterwards. The remaining screen and two-account visual checks still apply.
 
+CI run 47523186749 passed backend and both Flutter versions for 9f8ffa9. A follow-up large-text audit checked gift cards and joined registry cards at 320, 360 and 412dp, and all 68 Flutter tests passed locally. The guest registry and gift-detail screens were visually inspected at 2x system text on the isolated Android emulator (`docs/screens/b7-large-text-registry.png` and `docs/screens/b7-large-text-gift.png`). This is not a full audit of every screen, language and account flow; remaining manual device checks and B7 work should not be represented as complete.
+
 ## B5 cleanup test refinement (5 December 2026)
 
 The cleanup integration test now models a reservation on one gift and group pledges on a separate gift, matching actual app rules. It confirms the unrelated user's messages and both gifts' commitment totals survive, unattributed historical rows are left untouched, and rollback restores every change. Feature CI 47498966425 passed for the preceding commit; the refined test passed locally along with 32 backend tests, five MySQL integration tests, 30 Flutter tests and three 168/168 E2E runs. CI for this documentation/test-only follow-up is pending. Actual account deletion and all previously documented gaps remain open; the scrubber has no API or UI.
