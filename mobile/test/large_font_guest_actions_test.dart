@@ -39,7 +39,11 @@ void main() {
 
   testWidgets('contribution form remains usable at large text', (tester) async {
     await setup(tester, const ContributePage(code: 'test', giftId: 1));
-    await tester.scrollUntilVisible(find.text('Confirm pledge'), 180, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('₹1,000'), 180, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('₹1,000'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Confirm pledge of ₹1,000'), 180, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Confirm pledge of ₹1,000'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
