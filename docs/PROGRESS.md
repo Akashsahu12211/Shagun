@@ -136,6 +136,8 @@ Feature CI 47511848716 passed backend and both Flutter versions. On an isolated 
 
 Feature CI 47512452204 passed backend and both Flutter versions. An additional isolated two-account check created a host registry through the API and opened it as a guest in the Hindi emulator; confirming a reservation reached the Hindi success sheet (`docs/screens/b6-hindi-reservation.png`). This used an earlier test build before catalog-title localization; it does not verify all host and guest flows. Older notifications still use their stored English message and require separate remediation if full historical localization is required.
 
+Feature CI 47516244776 passed backend and both Flutter versions. The same isolated guest also pledged a test amount and saw the Hindi confirmation; no real payment was made. The confirmation wording was adjusted after that observation, with 49 Flutter tests passing afterwards, but the revised wording has not been retested visually in the emulator. Remaining limitations above still apply.
+
 ## B5 cleanup test refinement (5 December 2026)
 
 The cleanup integration test now models a reservation on one gift and group pledges on a separate gift, matching actual app rules. It confirms the unrelated user's messages and both gifts' commitment totals survive, unattributed historical rows are left untouched, and rollback restores every change. Feature CI 47498966425 passed for the preceding commit; the refined test passed locally along with 32 backend tests, five MySQL integration tests, 30 Flutter tests and three 168/168 E2E runs. CI for this documentation/test-only follow-up is pending. Actual account deletion and all previously documented gaps remain open; the scrubber has no API or UI.

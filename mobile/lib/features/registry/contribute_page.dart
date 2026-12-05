@@ -59,7 +59,9 @@ class _ContributePageState extends ConsumerState<ContributePage> {
         builder: (ctx) => AlertDialog(
           backgroundColor: Colors.white,
           title: Text(context.tr('Pledge noted 🎉'), style: AppTheme.display(20)),
-          content: Text('${context.tr('You pledged')} ${rupees(amount)} ${context.tr('for')} ${g.title}. ${context.tr('Please hand it over to the host directly on the day.')}'),
+          content: Text(Localizations.localeOf(context).languageCode == 'hi'
+              ? 'आपने ${context.catalogTitle(g.title)} के लिए ${rupees(amount)} का योगदान देने का वादा किया है। कृपया आयोजन के दिन यह राशि सीधे मेज़बान को दें।'
+              : 'You pledged ${rupees(amount)} for ${g.title}. Please hand it over to the host directly on the day.'),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.tr('Done'), style: TextStyle(fontWeight: FontWeight.w700)))],
         ),
       );
