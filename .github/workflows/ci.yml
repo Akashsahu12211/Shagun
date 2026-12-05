@@ -34,6 +34,11 @@ jobs:
           DB_URL: jdbc:mysql://localhost:3306/shagun_cleanup_it?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
         run: mvn -B -Dtest=UploadCleanupIT,AttributionIT,DeletionPreflightIT,AttributedDataScrubberIT test
         working-directory: backend
+      - name: Account deletion integration tests
+        env:
+          DB_URL: jdbc:mysql://localhost:3306/shagun_account_it?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+        run: mvn -B -Dtest=AccountDeletionIT test
+        working-directory: backend
       - name: Build
         run: mvn -B -DskipTests package
         working-directory: backend

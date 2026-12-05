@@ -622,6 +622,107 @@ def main():
     check("CONCURRENCY: delete and reservation serialize", delete_race[0] == 204 and delete_race[1] in (200, 409), delete_race)
     s, b = call("POST", f"/gifts/{deletion_gifts[0]['id']}/reservations", {}, g2["token"])
     check("deleted registry blocks later reservations", s == 409 and b.get("code") == "REGISTRY_CLOSED", (s, b))
+
+    # Account deletion: isolated synthetic accounts, preserving other users' commitments.
+    dh = login("Delete Host")
+    dg = login("Delete Guest")
+    other = login("Other Guest")
+    _, de = call("POST", "/events", dict(ev, title="Private Delete Registry", coverUrl=None), dh["token"])
+    _, dgs = call("POST", f"/events/{de['id']}/gifts", {"gifts": [gift("Guest gift", 1200), gift("Group gift", 1000)]}, dh["token"])
+    call("POST", f"/events/{de['id']}/publish", token=dh["token"])
+    first_gift, group_gift = by_title(dgs, "Guest gift"), by_title(dgs, "Group gift")
+    call("POST", f"/gifts/{first_gift['id']}/reservations", {"message": "private deletion message"}, dg["token"])
+    call("POST", f"/gifts/{group_gift['id']}/contributions", {"amountInr": 300, "message": "other guest message"}, other["token"])
+    _, dphoto = upload_image(webp, dg["token"], "delete-photo.webp")
+    photo_url = dphoto["url"]
+    s, _ = call("DELETE", "/me", token=dg["token"])
+    old_access, _ = call("GET", "/me", token=dg["token"])
+    old_refresh, _ = call("POST", "/auth/refresh", {"refreshToken": dg["refresh"]})
+    check("account deletion revokes both access and refresh sessions", s == 204 and old_access == 401 and old_refresh == 401, (s, old_access, old_refresh))
+    photo_status, _ = call("GET", photo_url, base=ROOT)
+    check("deleted user's photo URL is inaccessible", photo_status == 404, photo_status)
+    s, host_commitments = call("GET", f"/events/{de['id']}/commitments", token=dh["token"])
+    anon = next((c for c in host_commitments if c['giftTitle'] == "Guest gift"), {}) if s == 200 else {}
+    check("deleted guest commitment stays anonymous without phone or message", s == 200 and anon.get("guestName") == "Deleted user" and not anon.get("guestMobile") and not anon.get("message"), (s, anon))
+    s, dreg = call("GET", f"/registries/{de['code']}", token=other["token"])
+    check("another guest's group pledge is preserved after account deletion", s == 200 and by_title(dreg['gifts'], "Group gift").get("pledgedInr", 0) == 300, (s, dreg))
+    call("POST", "/auth/otp/request", {"mobile": dg["mobile"]})
+    s, rejoined = call("POST", "/auth/otp/verify", {"mobile": dg["mobile"], "otp": OTP})
+    check("a deleted phone can register as a new account", s == 200 and rejoined['user']['id'] != dg['id'], (s, rejoined.get('user', {}).get('id')))
+    s, _ = call("DELETE", "/me", token=dh["token"])
+    closed_status, closed_body = call("GET", f"/registries/{de['code']}", token=other["token"])
+    picks_status, picks = call("GET", "/me/gifts", token=other["token"])
+    remaining = next((p for p in picks if p['giftId'] == group_gift['id']), {}) if picks_status == 200 else {}
+    check("deleting a host closes their registry and preserves guest pledge history", s == 204 and closed_status == 409 and closed_body.get('code') == 'REGISTRY_CLOSED' and remaining.get('amountInr') == 300 and remaining.get('eventTitle') == 'Deleted registry', (s, closed_status, remaining))
+
+    race_host, race_guest = login("Race Host"), login("Race Guest")
+    _, re = call("POST", "/events", dict(ev, title="Account Delete Race", coverUrl=None), race_host['token'])
+    _, rg = call("POST", f"/events/{re['id']}/gifts", {"gifts": [gift("Race gift", 1000)]}, race_host['token'])
+    call("POST", f"/events/{re['id']}/publish", token=race_host['token'])
+    barrier = threading.Barrier(2)
+    account_race = [None, None]
+    def delete_guest_race():
+        barrier.wait()
+        account_race[0] = call("DELETE", "/me", token=race_guest['token'])[0]
+    def reserve_guest_race():
+        barrier.wait()
+        account_race[1] = call("POST", f"/gifts/{rg[0]['id']}/reservations", {"message": "private race message"}, race_guest['token'])[0]
+    threads = [threading.Thread(target=delete_guest_race), threading.Thread(target=reserve_guest_race)]
+    [thread.start() for thread in threads]
+    [thread.join() for thread in threads]
+    _, race_commitments = call("GET", f"/events/{re['id']}/commitments", token=race_host['token'])
+    check("CONCURRENCY: account deletion and reservation cannot retain personal messages", account_race[0] == 204 and account_race[1] in (200, 401) and all(c.get('guestName') == 'Deleted user' and not c.get('guestMobile') and not c.get('message') for c in race_commitments), (account_race, race_commitments))
+
+    photo_user = login("Photo Race")
+    barrier = threading.Barrier(2)
+    photo_race = [None, None]
+    def delete_photo_user():
+        barrier.wait()
+        photo_race[0] = call("DELETE", "/me", token=photo_user['token'])[0]
+    def upload_during_delete():
+        barrier.wait()
+        photo_race[1] = upload_image(webp, photo_user['token'], "race.webp")
+    threads = [threading.Thread(target=delete_photo_user), threading.Thread(target=upload_during_delete)]
+    [thread.start() for thread in threads]
+    [thread.join() for thread in threads]
+    photo_status, photo_body = photo_race[1]
+    accessible = call("GET", photo_body['url'], base=ROOT)[0] if photo_status == 200 else 404
+    check("CONCURRENCY: account deletion and photo upload leave no accessible photo", photo_race[0] == 204 and photo_status in (200, 401) and accessible == 404, (photo_race[0], photo_status, accessible))
+
+    otp_user = login("OTP Race")
+    call("POST", "/auth/otp/request", {"mobile": otp_user['mobile']})
+    barrier = threading.Barrier(2)
+    otp_race = [None, None]
+    def delete_otp_user():
+        barrier.wait()
+        otp_race[0] = call("DELETE", "/me", token=otp_user['token'])[0]
+    def verify_during_delete():
+        barrier.wait()
+        otp_race[1] = call("POST", "/auth/otp/verify", {"mobile": otp_user['mobile'], "otp": OTP})
+    threads = [threading.Thread(target=delete_otp_user), threading.Thread(target=verify_during_delete)]
+    [thread.start() for thread in threads]
+    [thread.join() for thread in threads]
+    otp_status, otp_body = otp_race[1]
+    otp_access = call("GET", "/me", token=otp_body['accessToken'])[0] if otp_status == 200 else 401
+    check("CONCURRENCY: account deletion and OTP verification do not retain a session", otp_race[0] == 204 and otp_status in (200, 400, 401) and otp_access == 401, (otp_race[0], otp_status, otp_access))
+
+    closing_host, visiting_guest = login("Closing Host"), login("Visiting Guest")
+    _, he = call("POST", "/events", dict(ev, title="Host Account Race", coverUrl=None), closing_host['token'])
+    _, hg = call("POST", f"/events/{he['id']}/gifts", {"gifts": [gift("Host race gift", 1000)]}, closing_host['token'])
+    call("POST", f"/events/{he['id']}/publish", token=closing_host['token'])
+    barrier = threading.Barrier(2)
+    host_race = [None, None]
+    def delete_host_account():
+        barrier.wait()
+        host_race[0] = call("DELETE", "/me", token=closing_host['token'])[0]
+    def reserve_while_host_deletes():
+        barrier.wait()
+        host_race[1] = call("POST", f"/gifts/{hg[0]['id']}/reservations", {}, visiting_guest['token'])[0]
+    threads = [threading.Thread(target=delete_host_account), threading.Thread(target=reserve_while_host_deletes)]
+    [thread.start() for thread in threads]
+    [thread.join() for thread in threads]
+    s, closed = call("GET", f"/registries/{he['code']}", token=visiting_guest['token'])
+    check("CONCURRENCY: host deletion and guest reservation leave a closed registry", host_race[0] == 204 and host_race[1] in (200, 409) and s == 409 and closed.get('code') == 'REGISTRY_CLOSED', (host_race, s, closed))
     return finish()
 
 

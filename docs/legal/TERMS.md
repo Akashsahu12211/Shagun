@@ -12,4 +12,4 @@ Users should share registry codes and photo URLs only with people they trust, an
 
 ## Account control
 
-The current test build supports logging out and logging out on all devices. Account deletion is still under development; do not claim that it is available until the in-app and external processes, data handling and support routes have been completed and tested. See the working privacy and account-deletion documents in this folder.
+The test build supports logging out and logging out on all devices. Account deletion is under test; do not claim the end-to-end process is available until the in-app and external processes, data handling and support routes have been completed and tested. The supplied support contact is `akashsahu4252@gmail.com`. See the working privacy and account-deletion documents in this folder.

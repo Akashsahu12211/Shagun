@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.http.HttpStatus;
 
@@ -19,10 +20,12 @@ import org.springframework.http.HttpStatus;
 public class UserController {
     private final UserService service;
     private final TokenService tokens;
+    private final AccountDeletionService deletion;
 
-    public UserController(UserService service, TokenService tokens) {
+    public UserController(UserService service, TokenService tokens, AccountDeletionService deletion) {
         this.service = service;
         this.tokens = tokens;
+        this.deletion = deletion;
     }
 
     public record UpdateProfileRequest(
@@ -42,4 +45,8 @@ public class UserController {
     @PostMapping("/logout-all")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logoutAll() { tokens.revokeAll(CurrentUser.id()); }
+
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete() { deletion.delete(CurrentUser.id()); }
 }

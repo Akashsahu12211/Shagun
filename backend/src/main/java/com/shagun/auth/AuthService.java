@@ -6,10 +6,11 @@ import com.shagun.user.UserDto;
 import com.shagun.user.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.shagun.common.ApiException;
 
 /**
- * Deliberately not @Transactional: OTP attempt counters must be committed even when verification fails,
- * and every collaborator manages its own transaction.
+ * Failed OTP attempt counters are committed even when verification fails.
  */
 @Service
 public class AuthService {
@@ -18,22 +19,32 @@ public class AuthService {
     private final OtpService otpService;
     private final TokenService tokenService;
     private final UserRepository users;
+    private final PhoneIdentityLock phoneLocks;
 
-    public AuthService(OtpService otpService, TokenService tokenService, UserRepository users) {
+    public AuthService(OtpService otpService, TokenService tokenService, UserRepository users, PhoneIdentityLock phoneLocks) {
         this.otpService = otpService;
         this.tokenService = tokenService;
         this.users = users;
+        this.phoneLocks = phoneLocks;
     }
 
+    @Transactional
     public void requestOtp(String rawMobile) {
-        otpService.request(PhoneNumbers.normalize(rawMobile));
+        String mobile = PhoneNumbers.normalize(rawMobile);
+        phoneLocks.acquire(mobile);
+        try { otpService.request(mobile); }
+        finally { phoneLocks.release(mobile); }
     }
 
+    @Transactional(noRollbackFor = ApiException.class)
     public AuthResponse verifyOtp(String rawMobile, String otp) {
         String mobile = PhoneNumbers.normalize(rawMobile);
-        otpService.verify(mobile, otp);
-        User user = findOrCreate(mobile);
-        return toResponse(tokenService.issue(user));
+        phoneLocks.acquire(mobile);
+        try {
+            otpService.verify(mobile, otp);
+            User user = findOrCreate(mobile);
+            return toResponse(tokenService.issue(user));
+        } finally { phoneLocks.release(mobile); }
     }
 
     public AuthResponse refresh(String refreshToken) {

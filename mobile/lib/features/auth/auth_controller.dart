@@ -66,6 +66,13 @@ class AuthRepository {
     await _api.dio.post('/me/logout-all');
     await _storage.clear();
   }
+
+  Future<void> deleteAccount() async {
+    await _api.dio.delete('/me');
+    // The server has already revoked the session; never report a completed deletion as failed
+    // solely because the device could not clear its local copy of the revoked tokens.
+    try { await _storage.clear(); } catch (_) { /* The revoked tokens cannot be used again. */ }
+  }
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
@@ -111,6 +118,11 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> logoutAll() async {
     await ref.read(authRepositoryProvider).logoutAll();
+    state = const AuthState(AuthStatus.unauthenticated);
+  }
+
+  Future<void> deleteAccount() async {
+    await ref.read(authRepositoryProvider).deleteAccount();
     state = const AuthState(AuthStatus.unauthenticated);
   }
 }

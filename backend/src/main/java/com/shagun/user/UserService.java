@@ -25,6 +25,6 @@ public class UserService {
     }
 
     public User require(long userId) {
-        return users.findById(userId).orElseThrow(() -> ApiException.unauthorized("Account not found"));
+        return users.findById(userId).filter(u -> !u.isDeleted()).orElseThrow(() -> ApiException.unauthorized("Account not found"));
     }
 }

@@ -54,10 +54,10 @@ public class DashboardService {
         eventService.requireHostEvent(hostId, eventId);
         List<CommitmentDto> out = new ArrayList<>();
         reservations.activeWithUserByEvent(eventId).forEach(r -> out.add(new CommitmentDto("RESERVED",
-                r.getGift().getId(), r.getGift().getTitle(), r.getUser().displayName(), r.getUser().getMobile(),
+                r.getGift().getId(), r.getGift().getTitle(), r.getUser().displayName(), r.getUser().getMobile() == null ? "" : r.getUser().getMobile(),
                 null, r.getMessage(), r.getCreatedAt())));
         contributions.activeWithUserByEvent(eventId).forEach(c -> out.add(new CommitmentDto("PLEDGED",
-                c.getGift().getId(), c.getGift().getTitle(), c.getUser().displayName(), c.getUser().getMobile(),
+                c.getGift().getId(), c.getGift().getTitle(), c.getUser().displayName(), c.getUser().getMobile() == null ? "" : c.getUser().getMobile(),
                 c.getAmountInr(), c.getMessage(), c.getCreatedAt())));
         out.sort(Comparator.comparing(CommitmentDto::createdAt).reversed());
         return Paging.slice(out, page, size);

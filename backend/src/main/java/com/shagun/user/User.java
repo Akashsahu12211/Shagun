@@ -8,13 +8,15 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "users")
 public class User extends BaseEntity {
-    @Column(nullable = false, unique = true, length = 16)
+    @Column(unique = true, length = 16)
     private String mobile;
 
     @Column(length = 100)
     private String name;
     @Column(name = "token_version", nullable = false)
     private long tokenVersion;
+    @Column(nullable = false)
+    private boolean deleted;
 
     protected User() {}
 
@@ -26,6 +28,13 @@ public class User extends BaseEntity {
     public String getName() { return name; }
     public long getTokenVersion() { return tokenVersion; }
     public void invalidateSessions() { tokenVersion++; }
+    public boolean isDeleted() { return deleted; }
+    public void anonymize() {
+        mobile = null;
+        name = "Deleted user";
+        deleted = true;
+        invalidateSessions();
+    }
     public void setName(String name) { this.name = name; }
     public boolean isProfileComplete() { return name != null && !name.isBlank(); }
 

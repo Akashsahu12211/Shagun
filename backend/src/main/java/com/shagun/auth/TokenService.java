@@ -40,6 +40,7 @@ public class TokenService {
     @Transactional
     public Tokens issue(User user) {
         user = users.findByIdForUpdate(user.getId()).orElseThrow(() -> ApiException.unauthorized("Account not found"));
+        if (user.isDeleted()) throw ApiException.unauthorized("Account not found");
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String refresh = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
