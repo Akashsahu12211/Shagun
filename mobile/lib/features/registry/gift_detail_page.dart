@@ -148,10 +148,12 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
         const SizedBox(height: 18),
         Text(context.catalogTitle(g.title), style: AppTheme.display(25, height: 1.2)),
         const SizedBox(height: 6),
-        Row(
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(rupees(g.priceInr), style: GoogleFonts.poppins(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.plum)),
-            if (g.quantity > 1) Text('  × ${g.quantity}', style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+            if (g.quantity > 1) Text('× ${g.quantity}', style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
           ],
         ),
         const SizedBox(height: 10),
@@ -360,9 +362,8 @@ class _Progress extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: [
+        Wrap(spacing: 12, runSpacing: 4, alignment: WrapAlignment.spaceBetween, children: [
           Text(Localizations.localeOf(context).languageCode == 'hi' ? '${gift.fundedPercent}% का वादा' : '${gift.fundedPercent}% pledged', style: const TextStyle(fontWeight: FontWeight.w700)),
-          const Spacer(),
           Text('${rupees(gift.pledgedInr)} / ${rupees(gift.priceInr)}', style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
         ]),
         const SizedBox(height: 8),

@@ -128,11 +128,17 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
                         _openGift(g);
                       },
                       padding: const EdgeInsets.all(12),
-                      child: Row(children: [
-                        Expanded(child: Text(context.catalogTitle(g.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
-                        const SizedBox(width: 8),
-                        StatusPill(label, background: bg, foreground: fg),
-                      ]),
+                      child: MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4
+                          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(context.catalogTitle(g.title), style: const TextStyle(fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 8),
+                              StatusPill(label, background: bg, foreground: fg),
+                            ])
+                          : Row(children: [
+                              Expanded(child: Text(context.catalogTitle(g.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+                              const SizedBox(width: 8),
+                              Flexible(child: StatusPill(label, background: bg, foreground: fg)),
+                            ]),
                     );
                   },
                 ),
