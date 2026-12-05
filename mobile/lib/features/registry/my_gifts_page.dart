@@ -59,6 +59,7 @@ class MyGiftsPage extends ConsumerWidget {
             subtitle: context.tr('Gifts you reserve or pledge for friends and family will show up here.'),
             actionLabel: context.tr('Join a registry'),
             onAction: () => context.push('/join'),
+            onRefresh: () async => ref.refresh(myGiftsProvider.future),
           );
         }
         return RefreshIndicator(
@@ -87,6 +88,7 @@ class MyGiftsPage extends ConsumerWidget {
             subtitle: context.tr('Registries you open with a code will be saved here, so you can come back anytime.'),
             actionLabel: context.tr('Enter a code'),
             onAction: () => context.push('/join'),
+            onRefresh: () async => ref.refresh(joinedRegistriesProvider.future),
           );
         }
         return RefreshIndicator(

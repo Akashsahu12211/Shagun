@@ -38,11 +38,13 @@ class MyEventsPage extends ConsumerWidget {
               subtitle: context.tr('Create your first registry and share it with family and friends.'),
               actionLabel: context.tr('Create registry'),
               onAction: () => context.push('/create'),
+              onRefresh: () async => ref.refresh(myEventsProvider.future),
             );
           }
           return RefreshIndicator(
             onRefresh: () async => ref.refresh(myEventsProvider.future),
             child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
               itemCount: list.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),

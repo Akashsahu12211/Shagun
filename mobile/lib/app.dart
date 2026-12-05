@@ -4,6 +4,7 @@ import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shagun/core/router/app_router.dart';
 import 'package:shagun/core/theme/app_theme.dart';
+import 'package:shagun/core/widgets/network_banner.dart';
 
 class ShagunApp extends ConsumerWidget {
   const ShagunApp({super.key});
@@ -28,7 +29,7 @@ class ShagunApp extends ConsumerWidget {
             child: MediaQuery.withClampedTextScaling(
               minScaleFactor: 0.9,
               maxScaleFactor: 1.3,
-              child: child ?? const SizedBox.shrink(),
+              child: NetworkBanner(child: child ?? const SizedBox.shrink()),
             ),
           ),
         ),

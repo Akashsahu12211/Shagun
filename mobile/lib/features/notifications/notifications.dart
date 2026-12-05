@@ -99,7 +99,7 @@ class NotificationsPage extends ConsumerWidget {
           },
           child: list.isEmpty
             ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [const SizedBox(height: 150), Center(child: Text(context.tr('No notifications yet.')))])
-            : ListView.builder(itemCount: list.length, itemBuilder: (context, index) {
+            : ListView.builder(physics: const AlwaysScrollableScrollPhysics(), itemCount: list.length, itemBuilder: (context, index) {
                 final item = list[index];
                 return ListTile(
                   leading: Icon(item['read'] == true ? Icons.notifications_none : Icons.notifications_active_outlined, color: AppColors.plum),

@@ -190,7 +190,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
               hintText: context.tr('Search products... or paste URL'),
               suffixIcon: _query.isEmpty
                   ? const Icon(Icons.search_rounded)
-                  : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() {
+                  : IconButton(tooltip: context.tr('Clear search'), icon: const Icon(Icons.close_rounded), onPressed: () => setState(() {
                         _search.clear();
                         _query = '';
                       })),
@@ -198,7 +198,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
           ),
         ),
         SizedBox(
-          height: 42,
+          height: 48,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -254,7 +254,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
                       label: Text(context.tr('Add your own item')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.plum,
-                        minimumSize: const Size.fromHeight(46),
+                        minimumSize: const Size.fromHeight(48),
                         side: const BorderSide(color: AppColors.plum),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),

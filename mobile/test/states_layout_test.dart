@@ -28,4 +28,16 @@ void main() {
     expect(retried, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('empty lists can be pulled to refresh', (tester) async {
+    var refreshes = 0;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: EmptyState(
+      emoji: '🎁', title: 'No registries yet', onRefresh: () async { refreshes++; },
+    ))));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(refreshes, 1);
+    expect(tester.takeException(), isNull);
+  });
 }

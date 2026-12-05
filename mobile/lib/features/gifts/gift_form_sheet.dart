@@ -245,9 +245,9 @@ class _GiftFormSheetState extends ConsumerState<GiftFormSheet> {
             Row(
               children: [
                 Expanded(child: _label('Quantity needed')),
-                IconButton(onPressed: _quantity > 1 ? () => setState(() => _quantity--) : null, icon: const Icon(Icons.remove_circle_outline)),
+                IconButton(tooltip: context.tr('Decrease quantity'), onPressed: _quantity > 1 ? () => setState(() => _quantity--) : null, icon: const Icon(Icons.remove_circle_outline)),
                 Text('$_quantity', style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w700)),
-                IconButton(onPressed: _quantity < 20 ? () => setState(() => _quantity++) : null, icon: const Icon(Icons.add_circle_outline)),
+                IconButton(tooltip: context.tr('Increase quantity'), onPressed: _quantity < 20 ? () => setState(() => _quantity++) : null, icon: const Icon(Icons.add_circle_outline)),
               ],
             ),
             SwitchListTile(

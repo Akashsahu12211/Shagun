@@ -34,11 +34,12 @@ class CommitmentsPage extends ConsumerWidget {
         error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(commitmentsProvider(eventId))),
         data: (list) {
           if (list.isEmpty) {
-            return EmptyState(emoji: '💌', title: context.tr('Nothing yet'), subtitle: context.tr('When guests reserve a gift or pledge an amount, you will see them here with their messages.'));
+            return EmptyState(emoji: '💌', title: context.tr('Nothing yet'), subtitle: context.tr('When guests reserve a gift or pledge an amount, you will see them here with their messages.'), onRefresh: () async => ref.refresh(commitmentsProvider(eventId).future));
           }
           return RefreshIndicator(
             onRefresh: () async => ref.refresh(commitmentsProvider(eventId).future),
             child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(20),
               itemCount: list.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),

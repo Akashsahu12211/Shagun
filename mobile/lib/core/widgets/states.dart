@@ -37,16 +37,17 @@ class ErrorState extends StatelessWidget {
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.emoji, required this.title, this.subtitle, this.actionLabel, this.onAction});
+  const EmptyState({super.key, required this.emoji, required this.title, this.subtitle, this.actionLabel, this.onAction, this.onRefresh});
   final String emoji;
   final String title;
   final String? subtitle;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    final content = Center(
       child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -67,6 +68,14 @@ class EmptyState extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+    if (onRefresh == null) return content;
+    return RefreshIndicator(
+      onRefresh: onRefresh!,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [SliverFillRemaining(hasScrollBody: false, child: content)],
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shagun/core/localization/language.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shagun/core/theme/app_colors.dart';
@@ -51,7 +52,10 @@ class PrimaryButton extends StatelessWidget {
       width: double.infinity,
       height: height,
       child: FilledButton(
-        onPressed: loading ? null : onPressed,
+        onPressed: loading || onPressed == null ? null : () {
+          HapticFeedback.lightImpact();
+          onPressed!();
+        },
         style: FilledButton.styleFrom(
           backgroundColor: bg,
           foregroundColor: Colors.white,

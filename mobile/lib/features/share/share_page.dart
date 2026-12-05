@@ -42,7 +42,7 @@ class SharePage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const ShagunLogo(size: 22),
-        leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => context.go('/events/$eventId/dashboard')),
+        leading: IconButton(tooltip: context.tr('Close'), icon: const Icon(Icons.close_rounded), onPressed: () => context.go('/events/$eventId/dashboard')),
       ),
       body: event.when(
         loading: () => const SkeletonList(count: 3, height: 140),

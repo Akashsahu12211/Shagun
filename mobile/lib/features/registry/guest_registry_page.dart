@@ -218,7 +218,7 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: _query.isEmpty
                 ? null
-                : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() {
+                : IconButton(tooltip: context.tr('Clear search'), icon: const Icon(Icons.close_rounded), onPressed: () => setState(() {
                       _search.clear();
                       _query = '';
                     })),

@@ -36,10 +36,10 @@ class DashboardPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const ShagunLogo(size: 22),
-        leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/events')),
+        leading: IconButton(tooltip: context.tr('Back'), icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/events')),
         actions: [
           const NotificationsBell(),
-          IconButton(icon: const Icon(Icons.ios_share_rounded), onPressed: () => context.push('/events/$eventId/share')),
+          IconButton(tooltip: context.tr('Share registry'), icon: const Icon(Icons.ios_share_rounded), onPressed: () => context.push('/events/$eventId/share')),
         ],
       ),
       body: dash.when(
@@ -48,6 +48,7 @@ class DashboardPage extends ConsumerWidget {
         data: (d) => RefreshIndicator(
           onRefresh: () async => ref.refresh(dashboardProvider(eventId).future),
           child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
             children: [
               Text(name.isEmpty ? context.tr('Hello! 👋') : '${context.tr('Hi')} $name! 👋', style: AppTheme.display(27)),
@@ -65,7 +66,7 @@ class DashboardPage extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(context.tr('Publish it so guests can open it with your code.'), style: TextStyle(fontSize: 12.5)),
                       const SizedBox(height: 10),
-                      PrimaryButton(label: context.tr('Publish & share'), height: 44, onPressed: () => _publish(context, ref)),
+                      PrimaryButton(label: context.tr('Publish & share'), height: 48, onPressed: () => _publish(context, ref)),
                     ],
                   ),
                 ),

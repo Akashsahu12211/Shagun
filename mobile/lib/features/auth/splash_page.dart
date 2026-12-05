@@ -33,7 +33,7 @@ class SplashPage extends ConsumerWidget {
                 const SizedBox(height: 16),
                 SizedBox(
                   width: 160,
-                  child: PrimaryButton(label: context.tr('Try again'), height: 46, onPressed: () => ref.read(authControllerProvider.notifier).bootstrap()),
+                  child: PrimaryButton(label: context.tr('Try again'), height: 48, onPressed: () => ref.read(authControllerProvider.notifier).bootstrap()),
                 ),
               ] else
                 const SizedBox(height: 28, width: 28, child: CircularProgressIndicator(strokeWidth: 2.6, color: AppColors.plum)),

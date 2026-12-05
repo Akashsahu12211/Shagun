@@ -104,6 +104,7 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
         title: const ShagunLogo(size: 22),
         actions: [
           IconButton(
+            tooltip: context.tr('Share gift'),
             icon: const Icon(Icons.share_outlined),
             onPressed: () => Share.share(Localizations.localeOf(context).languageCode == 'hi'
                 ? 'हमारी Shagun रजिस्ट्री में यह उपहार देखें 🎁\nरजिस्ट्री कोड: ${widget.code}'
@@ -114,7 +115,17 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
       body: gift.when(
         loading: () => const SkeletonList(count: 3, height: 160),
         error: (e, _) => ErrorState(error: e, onRetry: _refresh),
-        data: (g) => _body(g),
+        data: (g) => RefreshIndicator(
+          onRefresh: () async {
+            _refresh();
+            try {
+              await ref.read(giftDetailProvider(_key).future);
+            } catch (_) {
+              // The error state offers a retry if refreshing fails.
+            }
+          },
+          child: _body(g),
+        ),
       ),
       bottomNavigationBar: gift.maybeWhen(data: (g) => isHost ? null : _actions(g), orElse: () => null),
     );
@@ -125,6 +136,7 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
     final (rawLabel, bg, fg) = _status(g);
     final label = context.tr(rawLabel);
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       children: [
         Center(
