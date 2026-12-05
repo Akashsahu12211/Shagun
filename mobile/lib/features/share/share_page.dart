@@ -53,7 +53,18 @@ class SharePage extends ConsumerWidget {
         data: (e) => share.when(
           loading: () => const SkeletonList(count: 3, height: 140),
           error: (err, _) => ErrorState(error: err, onRetry: () => ref.invalidate(shareInfoProvider(eventId))),
-          data: (s) => _content(context, e, s),
+          data: (s) => RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(eventProvider(eventId));
+              ref.invalidate(shareInfoProvider(eventId));
+              try {
+                await Future.wait([ref.read(eventProvider(eventId).future), ref.read(shareInfoProvider(eventId).future)]);
+              } catch (_) {
+                // The existing error state provides a retry action.
+              }
+            },
+            child: _content(context, e, s),
+          ),
         ),
       ),
     );
@@ -64,6 +75,7 @@ class SharePage extends ConsumerWidget {
         ? '${e.title} के लिए हमारी उपहार सूची देखें 🎁\nरजिस्ट्री कोड: ${s.code}\n${s.link}'
         : s.message;
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       children: [
         const StepHeader(current: 3),

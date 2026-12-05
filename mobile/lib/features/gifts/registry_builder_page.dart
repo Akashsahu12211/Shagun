@@ -227,66 +227,70 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
                   .where((i) => _category == 'ALL' || i.category == _category)
                   .where((i) => _looksLikeUrl || _query.isEmpty || i.title.toLowerCase().contains(_query.toLowerCase()) || context.tr(i.title).toLowerCase().contains(_query.toLowerCase()))
                   .toList();
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                children: [
-                  if (_looksLikeUrl)
-                    AppCard(
-                      color: AppColors.plumSoft,
-                      borderColor: AppColors.plumSoft,
-                      onTap: _fetchingLink ? null : _fetchLink,
-                      child: Row(children: [
-                        const Icon(Icons.link_rounded, color: AppColors.plum),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(context.tr('Add this product from the link'), style: TextStyle(fontWeight: FontWeight.w600))),
-                        _fetchingLink
-                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.plum))
-                            : const Icon(Icons.arrow_forward_rounded, color: AppColors.plum),
-                      ]),
-                    )
-                  else
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final saved = await showGiftForm(context, eventId: widget.eventId);
-                        if (saved) _afterGiftsChanged();
-                      },
-                      icon: const Icon(Icons.add_rounded),
-                      label: Text(context.tr('Add your own item')),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.plum,
-                        minimumSize: const Size.fromHeight(48),
-                        side: const BorderSide(color: AppColors.plum),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                    ),
-                  const SizedBox(height: 14),
-                  if (!_looksLikeUrl && filtered.isEmpty)
-                    Padding(padding: const EdgeInsets.only(top: 30), child: EmptyState(emoji: '🔍', title: context.tr('Nothing found'), subtitle: context.tr('Try another word or add your own item.')))
-                  else if (!_looksLikeUrl)
-                    AdaptiveTiles(
-                      minTileWidth: 96,
-                      spacing: 10,
-                      children: [
-                        for (final item in filtered) _CatalogTile(
-                          item: item,
-                          added: existing.contains(item.title.toLowerCase()),
-                          priority: _picks[item.id],
-                          onToggle: () => setState(() {
-                            if (_picks.containsKey(item.id)) {
-                              _picks.remove(item.id);
-                            } else {
-                              _picks[item.id] = defaultPriorityFor(item.priceInr);
-                            }
-                          }),
-                          onCyclePriority: () => setState(() {
-                            final current = _picks[item.id] ?? defaultPriorityFor(item.priceInr);
-                            final next = priorities[(priorities.indexWhere((p) => p.key == current) + 1) % priorities.length].key;
-                            _picks[item.id] = next;
-                          }),
+              return RefreshIndicator(
+                onRefresh: () async => ref.refresh(catalogProvider.future),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  children: [
+                    if (_looksLikeUrl)
+                      AppCard(
+                        color: AppColors.plumSoft,
+                        borderColor: AppColors.plumSoft,
+                        onTap: _fetchingLink ? null : _fetchLink,
+                        child: Row(children: [
+                          const Icon(Icons.link_rounded, color: AppColors.plum),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(context.tr('Add this product from the link'), style: TextStyle(fontWeight: FontWeight.w600))),
+                          _fetchingLink
+                              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.plum))
+                              : const Icon(Icons.arrow_forward_rounded, color: AppColors.plum),
+                        ]),
+                      )
+                    else
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final saved = await showGiftForm(context, eventId: widget.eventId);
+                          if (saved) _afterGiftsChanged();
+                        },
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(context.tr('Add your own item')),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.plum,
+                          minimumSize: const Size.fromHeight(48),
+                          side: const BorderSide(color: AppColors.plum),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
-                      ],
-                    ),
-                ],
+                      ),
+                    const SizedBox(height: 14),
+                    if (!_looksLikeUrl && filtered.isEmpty)
+                      Padding(padding: const EdgeInsets.only(top: 30), child: EmptyState(emoji: '🔍', title: context.tr('Nothing found'), subtitle: context.tr('Try another word or add your own item.')))
+                    else if (!_looksLikeUrl)
+                      AdaptiveTiles(
+                        minTileWidth: 96,
+                        spacing: 10,
+                        children: [
+                          for (final item in filtered) _CatalogTile(
+                            item: item,
+                            added: existing.contains(item.title.toLowerCase()),
+                            priority: _picks[item.id],
+                            onToggle: () => setState(() {
+                              if (_picks.containsKey(item.id)) {
+                                _picks.remove(item.id);
+                              } else {
+                                _picks[item.id] = defaultPriorityFor(item.priceInr);
+                              }
+                            }),
+                            onCyclePriority: () => setState(() {
+                              final current = _picks[item.id] ?? defaultPriorityFor(item.priceInr);
+                              final next = priorities[(priorities.indexWhere((p) => p.key == current) + 1) % priorities.length].key;
+                              _picks[item.id] = next;
+                            }),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
               );
             },
           ),
@@ -301,7 +305,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
       error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(eventGiftsProvider(widget.eventId))),
       data: (list) {
         if (list.isEmpty) {
-          return EmptyState(emoji: '🎁', title: context.tr('Your list is empty'), subtitle: context.tr('Pick items from "Add gifts" and tap Continue.'));
+          return EmptyState(emoji: '🎁', title: context.tr('Your list is empty'), subtitle: context.tr('Pick items from "Add gifts" and tap Continue.'), onRefresh: () async => ref.refresh(eventGiftsProvider(widget.eventId).future));
         }
         final sorted = sortGifts(list, _giftSort);
         return Column(children: [
@@ -319,39 +323,42 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
               onChanged: (value) { if (value != null) setState(() => _giftSort = value); },
             ),
           ),
-          Expanded(child: ListView.separated(
-          padding: const EdgeInsets.all(20),
-          itemCount: sorted.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
-          itemBuilder: (_, i) => _ListedGift(
-            gift: sorted[i],
-            onReceived: () async {
-              final received = !sorted[i].received;
-              final ok = await confirmDialog(context, title: received ? context.tr('Mark as received?') : context.tr('Undo received status?'), message: received ? context.tr('Mark the entire gift as received. Guests will not be able to change their picks until you undo this.') : context.tr('Guests can change their picks again.'), confirmLabel: received ? context.tr('Mark received') : context.tr('Undo'));
-              if (!ok) return;
-              try {
-                await ref.read(giftRepositoryProvider).setReceived(widget.eventId, sorted[i].id, received);
-                _afterGiftsChanged();
-              } catch (e) {
-                if (mounted) showMessage(context, ApiFailure.from(e).message, error: true);
-              }
-            },
-            onEdit: () async {
-              final saved = await showGiftForm(context, eventId: widget.eventId, existing: sorted[i]);
-              if (saved) _afterGiftsChanged();
-            },
-            onDelete: () async {
-              final ok = await confirmDialog(context, title: context.tr('Remove gift?'), message: 'Remove "${sorted[i].title}" from your registry?', confirmLabel: context.tr('Remove'), danger: true);
-              if (!ok) return;
-              try {
-                await ref.read(giftRepositoryProvider).delete(widget.eventId, sorted[i].id);
-                _afterGiftsChanged();
-              } catch (e) {
-                if (mounted) showMessage(context, ApiFailure.from(e).message, error: true);
-              }
-            },
-          ),
-          )),
+          Expanded(child: RefreshIndicator(
+            onRefresh: () async => ref.refresh(eventGiftsProvider(widget.eventId).future),
+            child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(20),
+              itemCount: sorted.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (_, i) => _ListedGift(
+                gift: sorted[i],
+                onReceived: () async {
+                  final received = !sorted[i].received;
+                  final ok = await confirmDialog(context, title: received ? context.tr('Mark as received?') : context.tr('Undo received status?'), message: received ? context.tr('Mark the entire gift as received. Guests will not be able to change their picks until you undo this.') : context.tr('Guests can change their picks again.'), confirmLabel: received ? context.tr('Mark received') : context.tr('Undo'));
+                  if (!ok) return;
+                  try {
+                    await ref.read(giftRepositoryProvider).setReceived(widget.eventId, sorted[i].id, received);
+                    _afterGiftsChanged();
+                  } catch (e) {
+                    if (mounted) showMessage(context, ApiFailure.from(e).message, error: true);
+                  }
+                },
+                onEdit: () async {
+                  final saved = await showGiftForm(context, eventId: widget.eventId, existing: sorted[i]);
+                  if (saved) _afterGiftsChanged();
+                },
+                onDelete: () async {
+                  final ok = await confirmDialog(context, title: context.tr('Remove gift?'), message: 'Remove "${sorted[i].title}" from your registry?', confirmLabel: context.tr('Remove'), danger: true);
+                  if (!ok) return;
+                  try {
+                    await ref.read(giftRepositoryProvider).delete(widget.eventId, sorted[i].id);
+                    _afterGiftsChanged();
+                  } catch (e) {
+                    if (mounted) showMessage(context, ApiFailure.from(e).message, error: true);
+                  }
+                },
+              ),
+          ))),
         ]);
       },
     );

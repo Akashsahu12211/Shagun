@@ -8,6 +8,30 @@ import 'package:shagun/features/gifts/gift_repository.dart';
 import 'package:shagun/features/gifts/registry_builder_page.dart';
 
 void main() {
+  testWidgets('refreshing the catalog keeps the selected gift', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    var loads = 0;
+    await tester.pumpWidget(ProviderScope(overrides: [
+      eventGiftsProvider(1).overrideWith((ref) async => []),
+      catalogProvider.overrideWith((ref) async {
+        loads++;
+        return [const CatalogItem(id: 1, title: 'Refrigerator', category: 'HOME', priceInr: 1000, emoji: '🧊')];
+      }),
+    ], child: const MaterialApp(home: RegistryBuilderPage(eventId: 1))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Refrigerator'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.check_box_rounded), findsOneWidget);
+    final refresh = find.byType(RefreshIndicator).first;
+    final list = find.descendant(of: refresh, matching: find.byType(ListView)).first;
+    await tester.drag(list, const Offset(0, 300));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(loads, greaterThanOrEqualTo(2));
+    expect(find.byIcon(Icons.check_box_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Hindi product search finds a translated catalog item', (tester) async {
     GoogleFonts.config.allowRuntimeFetching = false;
     tester.view.physicalSize = const Size(640, 1136);

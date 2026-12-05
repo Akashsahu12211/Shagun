@@ -202,6 +202,8 @@ const Map<String, String> _hindi = {
   'Decrease quantity': 'मात्रा कम करें',
   'Increase quantity': 'मात्रा बढ़ाएँ',
   'Change priority': 'प्राथमिकता बदलें',
+  'Camera access is off. Allow it in your phone settings or enter the registry code.': 'कैमरा अनुमति बंद है। फोन की सेटिंग में अनुमति दें या रजिस्ट्री कोड दर्ज करें।',
+  'Camera could not start. You can enter the registry code instead.': 'कैमरा शुरू नहीं हो सका। आप रजिस्ट्री कोड दर्ज कर सकते हैं।',
   'Clear search': 'खोज साफ़ करें',
   'Share gift': 'उपहार साझा करें',
   'Share registry': 'रजिस्ट्री साझा करें',
