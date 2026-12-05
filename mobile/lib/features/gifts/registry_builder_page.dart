@@ -225,7 +225,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
             data: (items) {
               final filtered = items
                   .where((i) => _category == 'ALL' || i.category == _category)
-                  .where((i) => _looksLikeUrl || _query.isEmpty || i.title.toLowerCase().contains(_query.toLowerCase()))
+                  .where((i) => _looksLikeUrl || _query.isEmpty || i.title.toLowerCase().contains(_query.toLowerCase()) || context.tr(i.title).toLowerCase().contains(_query.toLowerCase()))
                   .toList();
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -387,7 +387,7 @@ class _CatalogTile extends StatelessWidget {
             children: [
               Center(child: GiftArt(category: item.category, emoji: item.emoji, size: 70, radius: 12)),
               const SizedBox(height: 6),
-              Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.2)),
+              Text(context.tr(item.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.2)),
               const SizedBox(height: 2),
               Text(rupees(item.priceInr), style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.plum)),
               const SizedBox(height: 8),
@@ -435,7 +435,7 @@ class _ListedGift extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(gift.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(context.catalogTitle(gift.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text('${rupees(gift.priceInr)}${gift.quantity > 1 ? '  ×${gift.quantity}' : ''}', style: GoogleFonts.poppins(fontWeight: FontWeight.w700, color: AppColors.plum, fontSize: 13)),
                 const SizedBox(height: 6),

@@ -134,7 +134,7 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
           ),
         ),
         const SizedBox(height: 18),
-        Text(g.title, style: AppTheme.display(25, height: 1.2)),
+        Text(context.catalogTitle(g.title), style: AppTheme.display(25, height: 1.2)),
         const SizedBox(height: 6),
         Row(
           children: [
@@ -403,7 +403,7 @@ class _MoreGifts extends ConsumerWidget {
                             children: [
                               Center(child: GiftArt(category: o.category, emoji: o.emoji, imageUrl: o.imageUrl, size: 72, radius: 12)),
                               const SizedBox(height: 8),
-                              Text(o.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, height: 1.25)),
+                              Text(context.catalogTitle(o.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, height: 1.25)),
                               const SizedBox(height: 2),
                               Text(rupees(o.priceInr), style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.plum)),
                             ],

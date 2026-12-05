@@ -131,7 +131,7 @@ class _MyGiftCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.giftTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.display(16)),
+                Text(context.catalogTitle(item.giftTitle), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.display(16)),
                 const SizedBox(height: 2),
                 Text('${item.eventTitle} • ${formatDate(item.eventDate, hindi: Localizations.localeOf(context).languageCode == 'hi')}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                 const SizedBox(height: 6),

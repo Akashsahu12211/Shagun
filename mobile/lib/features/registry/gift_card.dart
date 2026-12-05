@@ -55,7 +55,7 @@ class GiftCard extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: '${gift.title}, ${rupees(gift.priceInr)}, $label',
+      label: '${context.catalogTitle(gift.title)}, ${rupees(gift.priceInr)}, $label',
       child: GestureDetector(
         onTap: onOpen,
         child: Container(
@@ -66,7 +66,7 @@ class GiftCard extends StatelessWidget {
             children: [
               Center(child: art),
               const SizedBox(height: 8),
-              Text(gift.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, height: 1.25)),
+              Text(context.catalogTitle(gift.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, height: 1.25)),
               const SizedBox(height: 2),
               Text(rupees(gift.priceInr), style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.plum)),
               const SizedBox(height: 6),

@@ -78,7 +78,7 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
   List<Gift> _visible(List<Gift> all) {
     final q = _query.toLowerCase();
     return all.where((g) {
-      if (q.isNotEmpty && !g.title.toLowerCase().contains(q)) return false;
+      if (q.isNotEmpty && !g.title.toLowerCase().contains(q) && !context.catalogTitle(g.title).toLowerCase().contains(q)) return false;
       switch (_filter) {
         case _Filter.all:
           return true;
@@ -129,7 +129,7 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
                       },
                       padding: const EdgeInsets.all(12),
                       child: Row(children: [
-                        Expanded(child: Text(g.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+                        Expanded(child: Text(context.catalogTitle(g.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
                         const SizedBox(width: 8),
                         StatusPill(label, background: bg, foreground: fg),
                       ]),

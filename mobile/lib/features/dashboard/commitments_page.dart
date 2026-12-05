@@ -77,7 +77,7 @@ class _Row extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: Text(item.giftTitle, style: AppTheme.display(15.5))),
+            Expanded(child: Text(context.catalogTitle(item.giftTitle), style: AppTheme.display(15.5))),
             StatusPill(pledged ? '${context.tr('Pledged')} ${rupees(item.amountInr ?? 0)}' : context.tr('Reserved'), background: pledged ? AppColors.plumSoft : AppColors.successSoft, foreground: pledged ? AppColors.plum : AppColors.success),
           ]),
           if (item.message != null) ...[

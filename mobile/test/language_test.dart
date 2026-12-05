@@ -56,7 +56,13 @@ void main() {
   testWidgets('translated labels follow the current locale', (tester) async {
     await tester.pumpWidget(MaterialApp(locale: const Locale('hi'), supportedLocales: const [Locale('en'), Locale('hi')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: Builder(builder: (context) => Text(context.tr('Profile')))));
+      home: Builder(builder: (context) => Column(children: [
+        Text(context.tr('Profile')),
+        Text(context.catalogTitle('Refrigerator')),
+        Text(context.catalogTitle('Home')),
+      ]))));
     expect(find.text('प्रोफ़ाइल'), findsOneWidget);
+    expect(find.text('रेफ्रिजरेटर'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
   });
 }

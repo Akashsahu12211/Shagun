@@ -223,7 +223,7 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                       controller: _title,
                       textCapitalization: TextCapitalization.words,
                       maxLength: 150,
-                      decoration: const InputDecoration(hintText: "Rahul & Priya's Wedding", counterText: ''),
+                      decoration: InputDecoration(hintText: context.tr("Rahul & Priya's Wedding"), counterText: ''),
                       validator: (v) => (v == null || v.trim().isEmpty) ? context.tr('Event name is required') : null,
                     ),
                     const SizedBox(height: 14),
@@ -276,10 +276,10 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                                 controller: _city,
                                 textCapitalization: TextCapitalization.words,
                                 maxLength: 80,
-                                decoration: const InputDecoration(
-                                  hintText: 'New Delhi',
+                                decoration: InputDecoration(
+                                  hintText: context.tr('New Delhi'),
                                   counterText: '',
-                                  prefixIcon: Icon(Icons.location_on_outlined, size: 18, color: AppColors.muted),
+                                  prefixIcon: const Icon(Icons.location_on_outlined, size: 18, color: AppColors.muted),
                                 ),
                                 validator: (v) => (v == null || v.trim().isEmpty) ? context.tr('City is required') : null,
                               ),

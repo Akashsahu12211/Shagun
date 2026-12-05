@@ -72,7 +72,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(g.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(context.catalogTitle(g.title), style: const TextStyle(fontWeight: FontWeight.w700)),
                     Text(rupees(g.priceInr), style: const TextStyle(color: AppColors.plum, fontWeight: FontWeight.w700)),
                   ]),
                 ),

@@ -103,7 +103,7 @@ class _ContributePageState extends ConsumerState<ContributePage> {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(g.title, style: AppTheme.display(20)),
+                  Text(context.catalogTitle(g.title), style: AppTheme.display(20)),
                   const SizedBox(height: 2),
                   Text(rupees(g.priceInr), style: GoogleFonts.poppins(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.plum)),
                 ]),

@@ -63,7 +63,17 @@ extension ShagunTranslation on BuildContext {
     if (value.startsWith('Funding ')) return 'योगदान ${value.substring(8)}';
     return tr(value);
   }
+
+  String catalogTitle(String value) => _seedCatalogTitles.contains(value) ? tr(value) : value;
 }
+
+const _seedCatalogTitles = {
+  'Refrigerator', 'Washing Machine', 'Air Conditioner', 'Sofa Set', 'Vacuum Cleaner',
+  'Bedsheet Set', 'Coffee Maker', 'Air Fryer', 'Dinner Set', 'Mixer Grinder',
+  'Microwave Oven', 'Cookware Set', 'Water Purifier', 'Smart TV 43"', 'Laptop',
+  'Wireless Headphones', 'Smart Watch', 'Bluetooth Speaker', 'Camera', 'Baby Stroller',
+  'Baby Crib', 'Baby Clothes Set', 'Car Seat', 'Travel Luggage', 'Travel Backpack', 'Silk Saree', 'Kurta Set',
+};
 
 const Map<String, String> _hindi = {
   'Home': 'होम',
@@ -200,6 +210,8 @@ const Map<String, String> _hindi = {
   'Choose the event type': 'आयोजन का प्रकार चुनें',
   'Event Name *': 'आयोजन का नाम *',
   'Event name is required': 'आयोजन का नाम आवश्यक है',
+  "Rahul & Priya's Wedding": 'राहुल और प्रिया की शादी',
+  'New Delhi': 'नई दिल्ली',
   'Event Date *': 'आयोजन की तारीख *',
   'Select date': 'तारीख चुनें',
   'City *': 'शहर *',
@@ -384,6 +396,33 @@ const Map<String, String> _hindi = {
   'reserved': 'आरक्षित',
   'pledged': 'योगदान वादा',
   'gifts to pick': 'उपहार चुनने के लिए',
+  'Refrigerator': 'रेफ्रिजरेटर',
+  'Washing Machine': 'वॉशिंग मशीन',
+  'Air Conditioner': 'एयर कंडीशनर',
+  'Sofa Set': 'सोफ़ा सेट',
+  'Vacuum Cleaner': 'वैक्यूम क्लीनर',
+  'Bedsheet Set': 'बेडशीट सेट',
+  'Coffee Maker': 'कॉफ़ी मेकर',
+  'Air Fryer': 'एयर फ्रायर',
+  'Dinner Set': 'डिनर सेट',
+  'Mixer Grinder': 'मिक्सर ग्राइंडर',
+  'Microwave Oven': 'माइक्रोवेव ओवन',
+  'Cookware Set': 'बर्तन सेट',
+  'Water Purifier': 'वॉटर प्यूरीफ़ायर',
+  'Smart TV 43"': 'स्मार्ट टीवी 43 इंच',
+  'Laptop': 'लैपटॉप',
+  'Wireless Headphones': 'वायरलेस हेडफ़ोन',
+  'Smart Watch': 'स्मार्ट वॉच',
+  'Bluetooth Speaker': 'ब्लूटूथ स्पीकर',
+  'Camera': 'कैमरा',
+  'Baby Stroller': 'बेबी स्ट्रॉलर',
+  'Baby Crib': 'शिशु पालना',
+  'Baby Clothes Set': 'शिशु कपड़ों का सेट',
+  'Car Seat': 'कार सीट',
+  'Travel Luggage': 'यात्रा बैग',
+  'Travel Backpack': 'यात्रा बैकपैक',
+  'Silk Saree': 'रेशमी साड़ी',
+  'Kurta Set': 'कुर्ता सेट',
   'OTP expired. Please request a new one.': 'OTP की समय सीमा समाप्त हो गई है। कृपया नया OTP माँगें।',
   'Incorrect OTP. Please try again.': 'OTP गलत है। कृपया दोबारा कोशिश करें।',
   'Enter a valid 10-digit Indian mobile number': 'सही 10 अंकों का भारतीय मोबाइल नंबर दर्ज करें',
