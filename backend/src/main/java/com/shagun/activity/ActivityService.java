@@ -12,7 +12,7 @@ public class ActivityService {
     }
 
     public void record(long eventId, User actor, ActivityType type, String giftTitle, Long amountInr) {
-        repo.save(new Activity(eventId, actor.displayName(), type, giftTitle, amountInr));
+        repo.save(new Activity(eventId, actor.getId(), actor.displayName(), type, giftTitle, amountInr));
     }
 
     public static String describe(Activity a) {

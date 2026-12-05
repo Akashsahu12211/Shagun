@@ -66,7 +66,7 @@ class _Row extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(item.guestName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(item.guestMobile, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                  if (item.guestMobile.isNotEmpty) Text(item.guestMobile, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                 ]),
               ),
               Text(timeAgo(item.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
@@ -87,7 +87,7 @@ class _Row extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 8),
-          TextButton.icon(
+          if (item.guestMobile.isNotEmpty) TextButton.icon(
             icon: const Icon(Icons.favorite_outline),
             label: const Text('Send a thank you'),
             onPressed: () async {

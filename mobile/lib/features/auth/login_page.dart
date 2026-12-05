@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shagun/core/network/api_client.dart';
 import 'package:shagun/core/theme/app_colors.dart';
+import 'package:shagun/features/profile/legal_page.dart';
 import 'package:shagun/core/theme/app_theme.dart';
 import 'package:shagun/core/widgets/ui.dart';
 import 'package:shagun/features/auth/auth_controller.dart';
@@ -96,13 +97,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 const SizedBox(height: 20),
                 PrimaryButton(label: 'Get OTP', loading: _loading, onPressed: _submit),
                 const SizedBox(height: 18),
-                const Center(
-                  child: Text(
-                    'By continuing you agree to our Terms & Privacy Policy',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.muted, fontSize: 11.5),
-                  ),
-                ),
+                const Center(child: Text('By continuing, you agree to our', textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted, fontSize: 11.5))),
+                Center(child: Wrap(alignment: WrapAlignment.center, children: [
+                  TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => const LegalPage(document: LegalDocument.terms))), child: const Text('Terms of use')),
+                  TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => const LegalPage(document: LegalDocument.privacy))), child: const Text('Privacy policy')),
+                ])),
               ],
             ),
           ),

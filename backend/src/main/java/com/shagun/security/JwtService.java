@@ -31,11 +31,12 @@ public class JwtService {
         return accessTtl.toSeconds();
     }
 
-    public String createAccessToken(long userId, String mobile) {
+    public String createAccessToken(long userId, String mobile, long tokenVersion) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("mobile", mobile)
+                .claim("ver", tokenVersion)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(accessTtl)))
                 .signWith(key)
@@ -45,7 +46,8 @@ public class JwtService {
     public Optional<UserPrincipal> parse(String token) {
         try {
             Claims c = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
-            return Optional.of(new UserPrincipal(Long.parseLong(c.getSubject()), c.get("mobile", String.class)));
+            Number version = c.get("ver", Number.class);
+            return Optional.of(new UserPrincipal(Long.parseLong(c.getSubject()), c.get("mobile", String.class), version == null ? 0 : version.longValue()));
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
         }

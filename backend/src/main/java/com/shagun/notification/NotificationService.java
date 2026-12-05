@@ -58,22 +58,22 @@ public class NotificationService {
     @Transactional
     public void markAllRead(long userId) { notifications.markAllRead(userId); }
 
-    public void create(long userId, long eventId, Long giftId, String message) {
+    public void create(long userId, long actorUserId, long eventId, Long giftId, String message) {
         if (message.length() > 300) message = message.substring(0, 300);
-        notifications.save(new Notification(userId, eventId, giftId, message));
+        notifications.save(new Notification(userId, actorUserId, eventId, giftId, message));
     }
 
-    public void notifyGiftGuests(long eventId, long giftId, String message) {
+    public void notifyGiftGuests(long actorUserId, long eventId, long giftId, String message) {
         Set<Long> recipients = new HashSet<>();
         reservations.activeRefsByGift(giftId).forEach(ref -> recipients.add(ref.userId()));
         contributions.activeRefsByGift(giftId).forEach(ref -> recipients.add(ref.userId()));
-        recipients.forEach(id -> create(id, eventId, giftId, message));
+        recipients.forEach(id -> create(id, actorUserId, eventId, giftId, message));
     }
 
-    public void notifyEventGuests(long eventId, String message) {
+    public void notifyEventGuests(long actorUserId, long eventId, String message) {
         Set<Long> recipients = new HashSet<>();
         reservations.activeRefsByEvent(eventId).forEach(ref -> recipients.add(ref.userId()));
         contributions.activeRefsByEvent(eventId).forEach(ref -> recipients.add(ref.userId()));
-        recipients.forEach(id -> create(id, eventId, null, message));
+        recipients.forEach(id -> create(id, actorUserId, eventId, null, message));
     }
 }

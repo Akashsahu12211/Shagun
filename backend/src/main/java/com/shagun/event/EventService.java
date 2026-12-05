@@ -74,7 +74,7 @@ public class EventService {
         }
         uploads.requireOwnedIfLocal(hostId, req.coverUrl());
         apply(e, req);
-        notifications.notifyEventGuests(eventId, "The host updated " + e.getTitle());
+        notifications.notifyEventGuests(hostId, eventId, "The host updated " + e.getTitle());
         return EventResponse.from(e, gifts.countByEventId(eventId));
     }
 
@@ -103,7 +103,7 @@ public class EventService {
         }
         if (e.getStatus() == EventStatus.DELETED) throw ApiException.notFound("Event not found");
         if (e.getStatus() != EventStatus.ARCHIVED) {
-            notifications.notifyEventGuests(eventId, "The host closed " + e.getTitle());
+            notifications.notifyEventGuests(hostId, eventId, "The host closed " + e.getTitle());
             e.setStatus(EventStatus.ARCHIVED);
         }
         return EventResponse.from(e, gifts.countByEventId(eventId));
@@ -114,7 +114,7 @@ public class EventService {
         Event e = events.findForUpdate(eventId).orElseThrow(() -> ApiException.notFound("Event not found"));
         if (!e.isHost(hostId)) throw ApiException.forbidden("This event belongs to someone else");
         if (e.getStatus() != EventStatus.DELETED && e.getStatus() != EventStatus.ARCHIVED)
-            notifications.notifyEventGuests(eventId, "The host closed " + e.getTitle());
+            notifications.notifyEventGuests(hostId, eventId, "The host closed " + e.getTitle());
         e.setStatus(EventStatus.DELETED);
     }
 

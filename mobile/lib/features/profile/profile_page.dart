@@ -7,6 +7,7 @@ import 'package:shagun/core/theme/app_theme.dart';
 import 'package:shagun/core/utils/format.dart';
 import 'package:shagun/core/widgets/ui.dart';
 import 'package:shagun/features/auth/auth_controller.dart';
+import 'package:shagun/features/profile/legal_page.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -56,12 +57,53 @@ class ProfilePage extends ConsumerWidget {
           const SizedBox(height: 4),
           Center(child: Text(user?.mobile ?? '', style: const TextStyle(color: AppColors.muted))),
           const SizedBox(height: 28),
+          const _SectionHeading('ACCOUNT'),
           AppCard(
             onTap: () => _editName(context, ref, name),
             child: const Row(children: [
               Icon(Icons.edit_outlined, color: AppColors.plum),
               SizedBox(width: 14),
               Expanded(child: Text('Edit name', style: TextStyle(fontWeight: FontWeight.w600))),
+              Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          const _SectionHeading('PRIVACY & INFORMATION'),
+          for (final item in <(String, LegalDocument, IconData)>[
+            ('Privacy policy', LegalDocument.privacy, Icons.shield_outlined),
+            ('Terms of use', LegalDocument.terms, Icons.article_outlined),
+            ('Account deletion help', LegalDocument.deletion, Icons.help_outline_rounded),
+          ]) ...[
+            AppCard(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LegalPage(document: item.$2))),
+              child: Row(children: [
+                Icon(item.$3, color: AppColors.plum),
+                const SizedBox(width: 14),
+                Expanded(child: Text(item.$1, style: const TextStyle(fontWeight: FontWeight.w600))),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+              ]),
+            ),
+            const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 10),
+          const _SectionHeading('SESSION & SECURITY'),
+          AppCard(
+            onTap: () async {
+              final ok = await confirmDialog(context, title: 'Log out on all devices?',
+                message: 'You will need to log in again on this device and every other device.',
+                confirmLabel: 'Log out everywhere', danger: true);
+              if (!ok || !context.mounted) return;
+              try {
+                await ref.read(authControllerProvider.notifier).logoutAll();
+              } catch (e) {
+                if (context.mounted) showMessage(context, ApiFailure.from(e).message, error: true);
+              }
+            },
+            child: const Row(children: [
+              Icon(Icons.phonelink_erase_rounded, color: AppColors.plum),
+              SizedBox(width: 14),
+              Expanded(child: Text('Log out on all devices', style: TextStyle(fontWeight: FontWeight.w600))),
               Icon(Icons.chevron_right_rounded, color: AppColors.muted),
             ]),
           ),
@@ -77,7 +119,28 @@ class ProfilePage extends ConsumerWidget {
               Expanded(child: Text('Log out', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.danger))),
             ]),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 10),
+          const _SectionHeading('ACCOUNT MANAGEMENT'),
+          AppCard(
+            onTap: () async {
+              final ok = await confirmDialog(context, title: 'Delete your account?',
+                message: 'Your registries will close. Your name and phone number will be removed from existing gift commitments, but gift details, amounts and times remain. Uploaded photos will be removed. This cannot be undone.',
+                confirmLabel: 'Delete account', danger: true);
+              if (!ok || !context.mounted) return;
+              try {
+                await ref.read(authControllerProvider.notifier).deleteAccount();
+              } catch (e) {
+                if (context.mounted) showMessage(context, ApiFailure.from(e).message, error: true);
+              }
+            },
+            child: const Row(children: [
+              Icon(Icons.person_remove_outlined, color: AppColors.danger),
+              SizedBox(width: 14),
+              Expanded(child: Text('Delete my account', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.danger))),
+              Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            ]),
+          ),
+          const SizedBox(height: 24),
           const Center(child: ShagunLogo(size: 20)),
           const SizedBox(height: 4),
           const Center(child: Text('Version 0.1.0', style: TextStyle(color: AppColors.muted, fontSize: 12))),
@@ -85,4 +148,16 @@ class ProfilePage extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 10),
+    child: Text(title, style: const TextStyle(color: AppColors.muted,
+      fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+  );
 }

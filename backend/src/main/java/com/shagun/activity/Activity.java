@@ -15,6 +15,8 @@ public class Activity extends BaseEntity {
 
     @Column(name = "actor_name", nullable = false, length = 100)
     private String actorName;
+    @Column(name = "actor_user_id")
+    private Long actorUserId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 24)
@@ -28,8 +30,9 @@ public class Activity extends BaseEntity {
 
     protected Activity() {}
 
-    public Activity(Long eventId, String actorName, ActivityType type, String giftTitle, Long amountInr) {
+    public Activity(Long eventId, Long actorUserId, String actorName, ActivityType type, String giftTitle, Long amountInr) {
         this.eventId = eventId;
+        this.actorUserId = actorUserId;
         this.actorName = actorName;
         this.type = type;
         this.giftTitle = giftTitle;
@@ -37,6 +40,7 @@ public class Activity extends BaseEntity {
     }
 
     public String getActorName() { return actorName; }
+    public Long getActorUserId() { return actorUserId; }
     public ActivityType getType() { return type; }
     public String getGiftTitle() { return giftTitle; }
     public Long getAmountInr() { return amountInr; }
