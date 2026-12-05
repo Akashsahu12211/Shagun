@@ -122,6 +122,10 @@ Validation: 33 backend unit tests, seven MySQL integration tests, 34 Flutter tes
 
 This is not public-launch completion: the external pages are not hosted, legal text and retention/backup handling need review and operation, and legacy records need a safe support process. The development OTP does not verify phone ownership. B4 HTTPS domain association remains unverified; the user will test WhatsApp prefill on a real phone. Do not claim all requests can be automatically fulfilled or that backups and cached photos are immediately erased.
 
+## B5 profile arrangement (5 December 2026)
+
+The Profile page now groups account details, privacy information, session controls and account deletion under separate headings. The deletion option is last and retains its confirmation; legal options have distinct icons. Flutter analyze succeeds with one existing informational warning, all 34 Flutter tests passed and three API runs passed 178/178. The user will handle suitable manual launch tasks later; this does not remove the external account-deletion, legacy-data and OTP launch dependencies described above. B6 localization has not yet been implemented.
+
 ## B5 cleanup test refinement (5 December 2026)
 
 The cleanup integration test now models a reservation on one gift and group pledges on a separate gift, matching actual app rules. It confirms the unrelated user's messages and both gifts' commitment totals survive, unattributed historical rows are left untouched, and rollback restores every change. Feature CI 47498966425 passed for the preceding commit; the refined test passed locally along with 32 backend tests, five MySQL integration tests, 30 Flutter tests and three 168/168 E2E runs. CI for this documentation/test-only follow-up is pending. Actual account deletion and all previously documented gaps remain open; the scrubber has no API or UI.
