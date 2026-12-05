@@ -25,6 +25,7 @@ import 'package:shagun/features/share/share_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
+  final redirector = RegistryAuthRedirect();
   ref.listen<AuthState>(authControllerProvider, (_, __) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
@@ -32,20 +33,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     refreshListenable: refresh,
     redirect: (context, state) {
-      final auth = ref.read(authControllerProvider);
-      final loc = state.matchedLocation;
-      final onAuthRoute = loc == '/login' || loc == '/otp';
-      switch (auth.status) {
-        case AuthStatus.unknown:
-        case AuthStatus.error:
-          return loc == '/splash' ? null : '/splash';
-        case AuthStatus.unauthenticated:
-          return onAuthRoute ? null : '/login';
-        case AuthStatus.authenticated:
-          if (!(auth.user?.profileComplete ?? false)) return loc == '/name' ? null : '/name';
-          if (onAuthRoute || loc == '/splash' || loc == '/name') return '/home';
-          return null;
-      }
+      return redirector.redirect(ref.read(authControllerProvider), state.matchedLocation);
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, __) => const SplashPage()),
@@ -85,3 +73,32 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// Holds an incoming registry until authentication and profile setup finish.
+class RegistryAuthRedirect {
+  String? _pendingRegistry;
+
+  String? redirect(AuthState auth, String loc) {
+    final onAuthRoute = loc == '/login' || loc == '/otp';
+    final match = RegExp(r'^/r/([a-z0-9-]{4,40})$').firstMatch(loc);
+    if (match != null && (auth.status != AuthStatus.authenticated || !(auth.user?.profileComplete ?? false))) {
+      _pendingRegistry = match.group(1);
+    }
+    switch (auth.status) {
+      case AuthStatus.unknown:
+      case AuthStatus.error:
+        return loc == '/splash' ? null : '/splash';
+      case AuthStatus.unauthenticated:
+        return onAuthRoute ? null : '/login';
+      case AuthStatus.authenticated:
+        if (!(auth.user?.profileComplete ?? false)) return loc == '/name' ? null : '/name';
+        if (_pendingRegistry != null) {
+          final destination = '/r/$_pendingRegistry';
+          _pendingRegistry = null;
+          if (loc != destination) return destination;
+        }
+        if (onAuthRoute || loc == '/splash' || loc == '/name') return '/home';
+        return null;
+    }
+  }
+}

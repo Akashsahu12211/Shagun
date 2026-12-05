@@ -2,16 +2,16 @@
 
 ## Android release signing and API URL
 
-Release builds require an explicit HTTPS `API_BASE_URL` and an upload signing key. Debug builds can still use a local HTTP backend. Generate and securely back up your own upload key before publishing; do not use a test or debug key for Play Store releases. Copy `mobile/android/key.properties.example` to `mobile/android/key.properties` and fill it with the local key path, alias and passwords. Keep the file and the keystore private and out of Git. The `storeFile` path in this example is relative to `mobile/android/app`.
+Release builds require an explicit HTTPS `API_BASE_URL`, a registry link host and an upload signing key. Debug builds can still use a local HTTP backend. Generate and securely back up your own upload key before publishing; do not use a test or debug key for Play Store releases. Copy `mobile/android/key.properties.example` to `mobile/android/key.properties` and fill it with the local key path, alias and passwords. Keep the file and the keystore private and out of Git. The `storeFile` path in this example is relative to `mobile/android/app`.
 
 From `mobile/`, use the HTTPS endpoint of the actual deployed backend:
 
 ```powershell
-flutter build appbundle --release --dart-define=API_BASE_URL=https://your-domain.example/api/v1
-flutter build apk --release --dart-define=API_BASE_URL=https://your-domain.example/api/v1
+flutter build appbundle --release --dart-define=API_BASE_URL=https://your-domain.example/api/v1 --dart-define=SHARE_LINK_HOST=links.example
+flutter build apk --release --dart-define=API_BASE_URL=https://your-domain.example/api/v1 --dart-define=SHARE_LINK_HOST=links.example
 ```
 
-The example domain is a placeholder, not a working backend. The release build rejects missing, duplicate or non-HTTPS API URLs and refuses to fall back to the Android debug signing key. Build-time URL validation and Android network policy prevent ordinary cleartext requests in release builds; verify the installed release against your real HTTPS endpoint. Upload-key management, Play App Signing, real OTP delivery and production deployment still require setup before public launch.
+The example domains are placeholders, not working services. Set the link host to the same host used in the backend's `SHARE_BASE_URL`; domain ownership and Android association must be configured as described in `docs/APP_LINKS.md`. The release build rejects missing or duplicate link hosts, missing, duplicate or non-HTTPS API URLs, and refuses to fall back to the Android debug signing key. Build-time URL validation and Android network policy prevent ordinary cleartext requests in release builds; verify the installed release against your real HTTPS endpoint. Upload-key management, Play App Signing, real OTP delivery and production deployment still require setup before public launch.
 
 ## Private beta configuration
 

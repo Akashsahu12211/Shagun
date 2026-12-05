@@ -312,7 +312,7 @@ def main():
     s, pub = call("POST", f"/events/{eid}/publish", token=host["token"])
     check("publish registry", s == 200 and pub["status"] == "PUBLISHED", (s, pub))
     s, sh = call("GET", f"/events/{eid}/share", token=host["token"])
-    check("share info has code, link, QR data and WhatsApp text", s == 200 and sh["code"] == code and sh["qrData"] == "shagun://r/" + code and code in sh["message"], (s, sh))
+    check("share info has code, HTTPS link, matching QR data and WhatsApp text", s == 200 and sh["code"] == code and sh["link"].startswith("https://") and sh["link"].endswith("/r/" + code) and sh["qrData"] == sh["link"] and sh["link"] in sh["message"] and code in sh["message"], (s, sh))
 
     # ------------------------------------------------------------------ guest: open registry
     s, reg = call("GET", f"/registries/{code}", token=g1["token"])
