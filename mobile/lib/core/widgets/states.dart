@@ -15,19 +15,21 @@ class ErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final failure = ApiFailure.from(error);
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(failure.isNetwork ? '📡' : '😕', style: const TextStyle(fontSize: 48)),
-            const SizedBox(height: 12),
-            Text(context.tr(failure.message), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, height: 1.4)),
-            if (onRetry != null) ...[
-              const SizedBox(height: 18),
-              SizedBox(width: 160, child: PrimaryButton(label: context.tr('Try again'), onPressed: onRetry, height: 46)),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(failure.isNetwork ? '📡' : '😕', style: const TextStyle(fontSize: 48)),
+              const SizedBox(height: 12),
+              Text(context.tr(failure.message), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, height: 1.4)),
+              if (onRetry != null) ...[
+                const SizedBox(height: 18),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 200), child: PrimaryButton(label: context.tr('Try again'), onPressed: onRetry, height: 48)),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -45,23 +47,25 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(emoji, style: const TextStyle(fontSize: 56)),
-            const SizedBox(height: 12),
-            Text(title, textAlign: TextAlign.center, style: AppTheme.display(20)),
-            if (subtitle != null) ...[
-              const SizedBox(height: 6),
-              Text(subtitle!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, height: 1.4)),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 56)),
+              const SizedBox(height: 12),
+              Text(title, textAlign: TextAlign.center, style: AppTheme.display(20)),
+              if (subtitle != null) ...[
+                const SizedBox(height: 6),
+                Text(subtitle!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, height: 1.4)),
+              ],
+              if (actionLabel != null) ...[
+                const SizedBox(height: 18),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 220), child: PrimaryButton(label: actionLabel!, onPressed: onAction, height: 48)),
+              ],
             ],
-            if (actionLabel != null) ...[
-              const SizedBox(height: 18),
-              SizedBox(width: 220, child: PrimaryButton(label: actionLabel!, onPressed: onAction, height: 46)),
-            ],
-          ],
+          ),
         ),
       ),
     );
