@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -52,16 +53,16 @@ class HomePage extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 18),
-              Text(first.isEmpty ? 'Hello 👋' : 'Hi $first 👋', style: AppTheme.display(26)),
+              Text(first.isEmpty ? context.tr('Hello 👋') : '${context.tr('Hi')} $first 👋', style: AppTheme.display(26)),
               const SizedBox(height: 2),
-              const Text('What are we celebrating?', style: TextStyle(color: AppColors.muted)),
+              Text(context.tr('What are we celebrating?'), style: TextStyle(color: AppColors.muted)),
               const SizedBox(height: 14),
               _CodeBar(onTap: () => context.push('/join')),
               const SizedBox(height: 16),
               _Hero(onCreate: () => context.push('/create')),
               if (mine.isNotEmpty) ...[
                 const SizedBox(height: 26),
-                SectionTitle('Your registries', actionLabel: 'See all', onAction: () => context.go('/events')),
+                SectionTitle(context.tr('Your registries'), actionLabel: context.tr('See all'), onAction: () => context.go('/events')),
                 const SizedBox(height: 12),
                 _HorizontalCards(children: [
                   for (final e in mine.take(8)) _HostCard(event: e, onTap: () => context.push(e.isDraft ? '/events/${e.id}/builder' : '/events/${e.id}/dashboard')),
@@ -69,27 +70,27 @@ class HomePage extends ConsumerWidget {
               ],
               if (joined.isNotEmpty) ...[
                 const SizedBox(height: 26),
-                SectionTitle('Registries you joined', actionLabel: 'See all', onAction: () => context.go('/my-gifts')),
+                SectionTitle(context.tr('Registries you joined'), actionLabel: context.tr('See all'), onAction: () => context.go('/my-gifts')),
                 const SizedBox(height: 12),
                 _HorizontalCards(children: [
                   for (final r in joined.take(8)) JoinedRegistryCard(registry: r, onTap: () => context.push('/r/${r.code}')),
                 ]),
               ],
               const SizedBox(height: 26),
-              SectionTitle('Popular Occasions', actionLabel: 'View all', onAction: () => context.push('/create')),
+              SectionTitle(context.tr('Popular Occasions'), actionLabel: context.tr('View all'), onAction: () => context.push('/create')),
               const SizedBox(height: 12),
               AdaptiveTiles(
                 children: [for (final o in occasions) _OccasionTile(info: o, onTap: () => context.push('/create?occasion=${o.key}'))],
               ),
               const SizedBox(height: 26),
-              const SectionTitle('How it works'),
+              SectionTitle(context.tr('How it works')),
               const SizedBox(height: 12),
-              const AdaptiveTiles(
+              AdaptiveTiles(
                 minTileWidth: 96,
                 children: [
-                  _StepTile(emoji: '📝', title: 'Create', text: 'Add the gifts you love'),
-                  _StepTile(emoji: '💬', title: 'Share', text: 'Send the code on WhatsApp'),
-                  _StepTile(emoji: '🎉', title: 'Celebrate', text: 'Guests pick — no duplicates'),
+                  _StepTile(emoji: '📝', title: context.tr('Create'), text: context.tr('Add the gifts you love')),
+                  _StepTile(emoji: '💬', title: context.tr('Share'), text: context.tr('Send the code on WhatsApp')),
+                  _StepTile(emoji: '🎉', title: context.tr('Celebrate'), text: context.tr('Guests pick — no duplicates')),
                 ],
               ),
               const SizedBox(height: 20),
@@ -103,7 +104,7 @@ class HomePage extends ConsumerWidget {
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(
-                        'One link. All gifts. No duplicates!',
+                        context.tr('One link. All gifts. No duplicates!'),
                         style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14),
                       ),
                     ),
@@ -127,7 +128,7 @@ class _CodeBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Enter a registry code or scan a QR code',
+      label: context.tr('Enter a registry code or scan a QR code'),
       child: AppCard(
         onTap: onTap,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -135,8 +136,8 @@ class _CodeBar extends StatelessWidget {
           children: [
             const Icon(Icons.search_rounded, color: AppColors.plum),
             const SizedBox(width: 10),
-            const Expanded(
-              child: Text('Enter registry code', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.muted)),
+            Expanded(
+              child: Text(context.tr('Enter registry code'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.muted)),
             ),
             Container(width: 1, height: 22, color: AppColors.border),
             const SizedBox(width: 10),
@@ -200,13 +201,13 @@ class _HostCard extends StatelessWidget {
               children: [
                 Text(event.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.display(15.5, height: 1.2)),
                 const SizedBox(height: 3),
-                Text(formatDate(event.eventDate), style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                Text(formatDate(event.eventDate, hindi: Localizations.localeOf(context).languageCode == 'hi'), style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 6, runSpacing: 4, children: [
                   event.isDraft
-                      ? const StatusPill('Draft', background: AppColors.warnSoft, foreground: AppColors.warn)
-                      : const StatusPill('Live', background: AppColors.successSoft, foreground: AppColors.success),
-                  StatusPill('${event.giftCount} gifts', background: AppColors.plumSoft, foreground: AppColors.plum),
+                      ? StatusPill(context.tr('Draft'), background: AppColors.warnSoft, foreground: AppColors.warn)
+                      : StatusPill(context.tr('Live'), background: AppColors.successSoft, foreground: AppColors.success),
+                  StatusPill('${event.giftCount} ${context.tr('gifts')}', background: AppColors.plumSoft, foreground: AppColors.plum),
                 ]),
               ],
             ),
@@ -263,10 +264,10 @@ class _Hero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Celebrate together. Gift what matters.', style: AppTheme.display(23, height: 1.2)),
+                    Text(context.tr('Celebrate together. Gift what matters.'), style: AppTheme.display(23, height: 1.2)),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Create a wishlist for any occasion and let your loved ones choose with ease.',
+                    Text(
+                      context.tr('Create a wishlist for any occasion and let your loved ones choose with ease.'),
                       style: TextStyle(fontSize: 11.5, color: AppColors.ink, height: 1.4),
                     ),
                     const SizedBox(height: 14),
@@ -278,7 +279,7 @@ class _Hero extends StatelessWidget {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       child: Text(
-                        'Create your registry →',
+                        context.tr('Create your registry →'),
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
                       ),
@@ -331,7 +332,7 @@ class _OccasionTile extends StatelessWidget {
             child: Text(info.emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 28)),
           ),
           const SizedBox(height: 8),
-          Text(info.label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(context.tr(info.label), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
         ],
       ),
     );

@@ -341,6 +341,7 @@ def main():
     check("guest reserves a gift", s == 200 and b["status"] == "RESERVED" and b["reservedByMe"] is True, (s, b))
     s, notices = call("GET", "/me/notifications?size=1&page=0", token=host["token"])
     check("reservation creates a host notification", s == 200 and len(notices) == 1 and notices[0]["giftId"] == A["id"] and notices[0]["host"] is True and not notices[0]["read"], (s, notices))
+    check("reservation notification also has Hindi text", s == 200 and "आरक्षित किया" in (notices[0].get("messageHi") or ""), (s, notices))
     notice_id = notices[0]["id"]
     s, count = call("GET", "/me/notifications/unread-count", token=host["token"])
     check("host unread count includes reservation", s == 200 and count["count"] >= 1, (s, count))
@@ -386,6 +387,7 @@ def main():
     check("first pledge -> FUNDING 25%", s == 200 and b["status"] == "FUNDING" and b["fundedPercent"] == 25 and b["pledgedInr"] == 1000 and b["myPledgeInr"] == 1000, (s, b))
     s, notices = call("GET", "/me/notifications?size=1", token=host["token"])
     check("host is notified about a pledge", s == 200 and "pledged" in notices[0]["message"] and notices[0]["giftId"] == C["id"], (s, notices))
+    check("pledge notification has Hindi text and amount", s == 200 and "वादा किया" in (notices[0].get("messageHi") or "") and "1000" in notices[0]["messageHi"], (s, notices))
     s, b = call("POST", f"/gifts/{C['id']}/contributions", {"amountInr": 500}, g1["token"])
     check("same guest pledging twice -> 409", s == 409, (s, b))
     s, b = call("POST", f"/gifts/{C['id']}/reservations", {}, g2["token"])
@@ -417,6 +419,7 @@ def main():
     check("dashboard: 3 guests visited (repeat visits not double counted)", d["guestsVisited"] == 3, d)
     check("dashboard: total gifts = 3", d["totalGifts"] == 3, d)
     check("dashboard: recent activity feed filled and readable", len(d["recentActivity"]) >= 5 and any("reserved" in a["text"] for a in d["recentActivity"]) and any("pledged" in a["text"] for a in d["recentActivity"]), d["recentActivity"][:3])
+    check("dashboard: activity contains structured names and gift titles for translation", all(a.get("actorName") and a.get("giftTitle") for a in d["recentActivity"]) and any(a.get("type") == "CONTRIBUTED" and a.get("amountInr") for a in d["recentActivity"]), d["recentActivity"][:3])
     s, com = call("GET", f"/events/{eid}/commitments", token=host["token"])
     check("host sees every reservation and pledge with guest name + mobile", s == 200 and len(com) == 5 and all(c["guestMobile"].startswith("+91") for c in com), (s, com))
     check("host sees the guests' messages", any(c.get("message") == "Congratulations!" for c in com) and any(c.get("message") == "Two for you" for c in com), com)

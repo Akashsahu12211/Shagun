@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shagun/core/theme/app_colors.dart';
 import 'package:shagun/core/theme/app_theme.dart';
@@ -22,17 +23,17 @@ class SplashPage extends ConsumerWidget {
             children: [
               const ShagunLogo(size: 40),
               const SizedBox(height: 8),
-              Text('Gift · Share · Celebrate', style: AppTheme.display(14, weight: FontWeight.w500, color: AppColors.muted)),
+              Text(context.tr('Gift · Share · Celebrate'), style: AppTheme.display(14, weight: FontWeight.w500, color: AppColors.muted)),
               const SizedBox(height: 36),
               if (auth.status == AuthStatus.error) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 40),
-                  child: Text(auth.error ?? 'Something went wrong', textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+                  child: Text(auth.error ?? context.tr('Something went wrong'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: 160,
-                  child: PrimaryButton(label: 'Try again', height: 46, onPressed: () => ref.read(authControllerProvider.notifier).bootstrap()),
+                  child: PrimaryButton(label: context.tr('Try again'), height: 46, onPressed: () => ref.read(authControllerProvider.notifier).bootstrap()),
                 ),
               ] else
                 const SizedBox(height: 28, width: 28, child: CircularProgressIndicator(strokeWidth: 2.6, color: AppColors.plum)),

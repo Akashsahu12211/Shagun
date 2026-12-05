@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -55,10 +56,12 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
     _refresh();
     final choice = await showSuccessSheet(
       context,
-      title: 'Gift reserved!',
-      message: '${gift.title} is yours to bring. The host can see your message.',
-      primaryLabel: 'Pick another gift',
-      secondaryLabel: 'Stay on this gift',
+      title: context.tr('Gift reserved!'),
+      message: Localizations.localeOf(context).languageCode == 'hi'
+          ? '${gift.title} आप लाएँगे। मेज़बान आपका संदेश देख सकते हैं।'
+          : '${gift.title} is yours to bring. The host can see your message.',
+      primaryLabel: context.tr('Pick another gift'),
+      secondaryLabel: context.tr('Stay on this gift'),
     );
     if (choice == 'primary' && mounted) _openRegistry();
   }
@@ -102,7 +105,9 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.share_outlined),
-            onPressed: () => Share.share('Take a look at this gift on our Shagun registry 🎁\nRegistry code: ${widget.code}'),
+            onPressed: () => Share.share(Localizations.localeOf(context).languageCode == 'hi'
+                ? 'हमारी Shagun रजिस्ट्री में यह उपहार देखें 🎁\nरजिस्ट्री कोड: ${widget.code}'
+                : 'Take a look at this gift on our Shagun registry 🎁\nRegistry code: ${widget.code}'),
           ),
         ],
       ),
@@ -117,7 +122,8 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
 
   Widget _body(Gift g) {
     final priority = priorityOf(g.priority);
-    final (label, bg, fg) = _status(g);
+    final (rawLabel, bg, fg) = _status(g);
+    final label = context.tr(rawLabel);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       children: [
@@ -141,7 +147,7 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            StatusPill('${priority.label} Priority ${priority.emoji}', background: AppColors.warnSoft, foreground: AppColors.warn),
+            StatusPill('${context.tr(priority.label)} ${context.tr('Priority')} ${priority.emoji}', background: AppColors.warnSoft, foreground: AppColors.warn),
             StatusPill(label, background: bg, foreground: fg),
           ],
         ),
@@ -152,7 +158,7 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
             child: Row(children: [
               const Icon(Icons.storefront_outlined, size: 20, color: AppColors.plum),
               const SizedBox(width: 8),
-              Flexible(child: Text('From ${g.storeName ?? 'store'}', style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.plum))),
+              Flexible(child: Text('${context.tr('From')} ${g.storeName ?? context.tr('store')}', style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.plum))),
               const SizedBox(width: 4),
               const Icon(Icons.open_in_new_rounded, size: 16, color: AppColors.plum),
             ]),
@@ -171,10 +177,10 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(children: [
-                  Icon(Icons.favorite_rounded, size: 16, color: AppColors.danger),
-                  SizedBox(width: 6),
-                  Text('Host Note', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                Row(children: [
+                  const Icon(Icons.favorite_rounded, size: 16, color: AppColors.danger),
+                  const SizedBox(width: 6),
+                  Text(context.tr('Host Note'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                 ]),
                 const SizedBox(height: 6),
                 Text(g.hostNote!, style: const TextStyle(height: 1.45)),
@@ -184,7 +190,9 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
         ],
         if (g.quantity > 1) ...[
           const SizedBox(height: 12),
-          Text('${g.reservedCount} of ${g.quantity} already reserved', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(Localizations.localeOf(context).languageCode == 'hi'
+              ? '${g.quantity} में से ${g.reservedCount} पहले से आरक्षित'
+              : '${g.reservedCount} of ${g.quantity} already reserved', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
         ],
         const SizedBox(height: 26),
         _MoreGifts(code: widget.code, currentId: g.id, onOpenRegistry: _openRegistry),
@@ -220,20 +228,20 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
         );
 
     if (g.received) {
-      return wrap([const Text('The host has received this gift.', textAlign: TextAlign.center)]);
+      return wrap([Text(context.tr('The host has received this gift.'), textAlign: TextAlign.center)]);
     }
     if (g.reservedByMe) {
       return wrap([
-        const Text("🎁 You've reserved this gift. Bring it along on the day!", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        Text(context.tr("🎁 You've reserved this gift. Bring it along on the day!"), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
         const SizedBox(height: 10),
-        PrimaryButton(label: 'Pick another gift', icon: Icons.add_shopping_cart_rounded, onPressed: _openRegistry),
-        TextButton(onPressed: _busy ? null : () => _editMessage(g, pledge: false), child: const Text('Edit message')),
+        PrimaryButton(label: context.tr('Pick another gift'), icon: Icons.add_shopping_cart_rounded, onPressed: _openRegistry),
+        TextButton(onPressed: _busy ? null : () => _editMessage(g, pledge: false), child: Text(context.tr('Edit message'))),
         const SizedBox(height: 8),
         SecondaryButton(
-          label: 'Cancel reservation',
+          label: context.tr('Cancel reservation'),
           danger: true,
           onPressed: _busy ? null : () async {
-            final ok = await confirmDialog(context, title: 'Cancel reservation?', message: 'Someone else will be able to reserve this gift.', confirmLabel: 'Cancel it', danger: true);
+            final ok = await confirmDialog(context, title: context.tr('Cancel reservation?'), message: context.tr('Someone else will be able to reserve this gift.'), confirmLabel: context.tr('Cancel it'), danger: true);
             if (ok) await _run(() => ref.read(registryRepositoryProvider).cancelReservation(g.id), 'Reservation cancelled');
           },
         ),
@@ -241,14 +249,18 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
     }
     if (g.myPledgeInr != null) {
       return wrap([
-        Text('You pledged ${rupees(g.myPledgeInr!)} — hand it over to the host directly.', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-        TextButton(onPressed: _busy ? null : () => _editMessage(g, pledge: true), child: const Text('Edit message')),
+        Text(Localizations.localeOf(context).languageCode == 'hi'
+          ? 'आपने ${rupees(g.myPledgeInr!)} का वादा किया है — यह रकम सीधे मेज़बान को दें।'
+          : 'You pledged ${rupees(g.myPledgeInr!)} — hand it over to the host directly.', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        TextButton(onPressed: _busy ? null : () => _editMessage(g, pledge: true), child: Text(context.tr('Edit message'))),
         const SizedBox(height: 10),
         SecondaryButton(
-          label: 'Withdraw my pledge',
+          label: context.tr('Withdraw my pledge'),
           danger: true,
           onPressed: _busy ? null : () async {
-            final ok = await confirmDialog(context, title: 'Withdraw pledge?', message: 'Your ${rupees(g.myPledgeInr!)} pledge will be removed.', confirmLabel: 'Withdraw', danger: true);
+            final ok = await confirmDialog(context, title: context.tr('Withdraw pledge?'), message: Localizations.localeOf(context).languageCode == 'hi'
+                ? '${rupees(g.myPledgeInr!)} का आपका योगदान वादा हटा दिया जाएगा।'
+                : 'Your ${rupees(g.myPledgeInr!)} pledge will be removed.', confirmLabel: context.tr('Withdraw'), danger: true);
             if (ok) await _run(() => ref.read(registryRepositoryProvider).cancelContribution(g.id), 'Pledge withdrawn');
           },
         ),
@@ -256,7 +268,7 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
     }
     if (g.isAvailable) {
       return wrap([
-        PrimaryButton(label: 'Reserve this gift', loading: _busy, onPressed: () => _reserve(g)),
+        PrimaryButton(label: context.tr('Reserve this gift'), loading: _busy, onPressed: () => _reserve(g)),
         if (g.allowContributions) ...[
           const SizedBox(height: 8),
           InkWell(
@@ -265,13 +277,13 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
               await context.push('/r/${widget.code}/gift/${g.id}/contribute');
               _refresh();
             },
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
               child: Row(children: [
-                Icon(Icons.groups_rounded, color: AppColors.plum),
-                SizedBox(width: 10),
-                Expanded(child: Text('Or contribute to this item', style: TextStyle(fontWeight: FontWeight.w600))),
-                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                const Icon(Icons.groups_rounded, color: AppColors.plum),
+                const SizedBox(width: 10),
+                Expanded(child: Text(context.tr('Or contribute to this item'), style: const TextStyle(fontWeight: FontWeight.w600))),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
               ]),
             ),
           ),
@@ -281,7 +293,7 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
     if (g.status == 'FUNDING') {
       return wrap([
         PrimaryButton(
-          label: 'Contribute to this gift',
+          label: context.tr('Contribute to this gift'),
           icon: Icons.groups_rounded,
           onPressed: () async {
             await context.push('/r/${widget.code}/gift/${g.id}/contribute');
@@ -291,7 +303,7 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
       ]);
     }
     return wrap([
-      Text(g.status == 'FUNDED' ? 'This gift is fully funded 🎉' : 'Someone has already reserved this gift', style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+      Text(g.status == 'FUNDED' ? context.tr('This gift is fully funded 🎉') : context.tr('Someone has already reserved this gift'), style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
     ]);
   }
 }
@@ -315,11 +327,11 @@ class _EditMessageDialogState extends State<EditMessageDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Edit your message'),
-        content: TextField(controller: _controller, maxLength: 300, maxLines: 3, decoration: const InputDecoration(hintText: 'Message for the host')),
+        title: Text(context.tr('Edit your message')),
+        content: TextField(controller: _controller, maxLength: 300, maxLines: 3, decoration: InputDecoration(hintText: context.tr('Message for the host'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(context.tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(context, _controller.text), child: Text(context.tr('Save'))),
         ],
       );
 }
@@ -334,7 +346,7 @@ class _Progress extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
-          Text('${gift.fundedPercent}% pledged', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(Localizations.localeOf(context).languageCode == 'hi' ? '${gift.fundedPercent}% का वादा' : '${gift.fundedPercent}% pledged', style: const TextStyle(fontWeight: FontWeight.w700)),
           const Spacer(),
           Text('${rupees(gift.pledgedInr)} / ${rupees(gift.priceInr)}', style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
         ]),
@@ -344,7 +356,9 @@ class _Progress extends StatelessWidget {
           child: LinearProgressIndicator(value: gift.fundedPercent / 100, minHeight: 10, backgroundColor: AppColors.plumSoft, color: AppColors.plum),
         ),
         const SizedBox(height: 6),
-        Text('${gift.contributorCount} ${gift.contributorCount == 1 ? 'person has' : 'people have'} pledged', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+        Text(Localizations.localeOf(context).languageCode == 'hi'
+            ? '${gift.contributorCount} लोगों ने योगदान का वादा किया'
+            : '${gift.contributorCount} ${gift.contributorCount == 1 ? 'person has' : 'people have'} pledged', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
       ],
     );
   }
@@ -365,10 +379,10 @@ class _MoreGifts extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionTitle('More from this registry', actionLabel: 'See all', onAction: onOpenRegistry),
+        SectionTitle(context.tr('More from this registry'), actionLabel: context.tr('See all'), onAction: onOpenRegistry),
         const SizedBox(height: 12),
         if (others.isEmpty)
-          const Text('No other gifts are available right now.', style: TextStyle(color: AppColors.muted))
+          Text(context.tr('No other gifts are available right now.'), style: TextStyle(color: AppColors.muted))
         else
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

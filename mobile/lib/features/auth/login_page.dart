@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,7 +32,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Future<void> _submit() async {
     final value = _mobile.text.trim();
     if (!RegExp(r'^[6-9]\d{9}$').hasMatch(value)) {
-      setState(() => _error = 'Enter a valid 10-digit mobile number');
+      setState(() => _error = context.tr('Enter a valid 10-digit mobile number'));
       return;
     }
     setState(() {
@@ -42,7 +43,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       await ref.read(authRepositoryProvider).requestOtp(value);
       if (mounted) context.push('/otp', extra: value);
     } catch (e) {
-      if (mounted) setState(() => _error = ApiFailure.from(e).message);
+      if (mounted) setState(() => _error = context.tr(ApiFailure.from(e).message));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -65,14 +66,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 const SizedBox(height: 44),
                 const Center(child: Text('🎁', style: TextStyle(fontSize: 84))),
                 const SizedBox(height: 28),
-                Text('Celebrate together.\nGift what matters.', style: AppTheme.display(30, height: 1.2)),
+                Text(context.tr('Celebrate together.\nGift what matters.'), style: AppTheme.display(30, height: 1.2)),
                 const SizedBox(height: 10),
-                const Text(
-                  "Log in with your mobile number. We'll send you a 6-digit code.",
+                Text(
+                  context.tr("Log in with your mobile number. We'll send you a 6-digit code."),
                   style: TextStyle(color: AppColors.muted, height: 1.5),
                 ),
                 const SizedBox(height: 28),
-                Text('Mobile number', style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600)),
+                Text(context.tr('Mobile number'), style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _mobile,
@@ -95,15 +96,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                PrimaryButton(label: 'Get OTP', loading: _loading, onPressed: _submit),
+                PrimaryButton(label: context.tr('Get OTP'), loading: _loading, onPressed: _submit),
                 const SizedBox(height: 18),
-                const Center(child: Text('By continuing, you agree to our', textAlign: TextAlign.center,
+                Center(child: Text(context.tr('By continuing, you agree to our'), textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.muted, fontSize: 11.5))),
                 Center(child: Wrap(alignment: WrapAlignment.center, children: [
                   TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const LegalPage(document: LegalDocument.terms))), child: const Text('Terms of use')),
+                    builder: (_) => const LegalPage(document: LegalDocument.terms))), child: Text(context.tr('Terms of use'))),
                   TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const LegalPage(document: LegalDocument.privacy))), child: const Text('Privacy policy')),
+                    builder: (_) => const LegalPage(document: LegalDocument.privacy))), child: Text(context.tr('Privacy policy'))),
                 ])),
               ],
             ),

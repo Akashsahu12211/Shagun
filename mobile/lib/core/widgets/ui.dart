@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shagun/core/theme/app_colors.dart';
 import 'package:shagun/core/theme/app_theme.dart';
@@ -230,7 +231,7 @@ void showMessage(BuildContext context, String message, {bool error = false}) {
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
-      content: Text(message),
+      content: Text(context.tr(message)),
       backgroundColor: error ? AppColors.danger : AppColors.plumDark,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ));
@@ -244,7 +245,7 @@ Future<bool> confirmDialog(BuildContext context, {required String title, require
       title: Text(title, style: AppTheme.display(19)),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.tr('Not now'))),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(confirmLabel, style: TextStyle(color: danger ? AppColors.danger : AppColors.plum, fontWeight: FontWeight.w700)),

@@ -78,7 +78,7 @@ public class GiftService {
         }
         uploads.requireOwnedIfLocal(hostId, r.imageUrl());
         apply(g, r);
-        notifications.notifyGiftGuests(hostId, eventId, giftId, "The host updated " + g.getTitle());
+        notifications.notifyGiftGuests(hostId, eventId, giftId, "The host updated " + g.getTitle(), "मेज़बान ने " + g.getTitle() + " अपडेट किया");
         return assembler.one(g, hostId);
     }
 

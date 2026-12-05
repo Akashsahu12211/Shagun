@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shagun/core/network/api_client.dart';
 import 'package:shagun/core/theme/app_colors.dart';
@@ -28,7 +29,7 @@ class _NamePageState extends ConsumerState<NamePage> {
   Future<void> _save() async {
     final name = _name.text.trim();
     if (name.length < 2) {
-      setState(() => _error = 'Please enter your name');
+      setState(() => _error = context.tr('Please enter your name'));
       return;
     }
     setState(() {
@@ -39,7 +40,7 @@ class _NamePageState extends ConsumerState<NamePage> {
       final user = await ref.read(authRepositoryProvider).updateName(name);
       ref.read(authControllerProvider.notifier).setUser(user);
     } catch (e) {
-      if (mounted) setState(() => _error = ApiFailure.from(e).message);
+      if (mounted) setState(() => _error = context.tr(ApiFailure.from(e).message));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -57,19 +58,19 @@ class _NamePageState extends ConsumerState<NamePage> {
               const SizedBox(height: 24),
               const Text('👋', style: TextStyle(fontSize: 56)),
               const SizedBox(height: 16),
-              Text('What should we call you?', style: AppTheme.display(28)),
+              Text(context.tr('What should we call you?'), style: AppTheme.display(28)),
               const SizedBox(height: 8),
-              const Text('Hosts see your name when you reserve a gift.', style: TextStyle(color: AppColors.muted)),
+              Text(context.tr('Hosts see your name when you reserve a gift.'), style: TextStyle(color: AppColors.muted)),
               const SizedBox(height: 28),
               TextField(
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
                 maxLength: 60,
                 onSubmitted: (_) => _save(),
-                decoration: InputDecoration(hintText: 'Your full name', errorText: _error, counterText: ''),
+                decoration: InputDecoration(hintText: context.tr('Your full name'), errorText: _error, counterText: ''),
               ),
               const SizedBox(height: 20),
-              PrimaryButton(label: 'Continue', loading: _loading, onPressed: _save),
+              PrimaryButton(label: context.tr('Continue'), loading: _loading, onPressed: _save),
             ],
           ),
         ),

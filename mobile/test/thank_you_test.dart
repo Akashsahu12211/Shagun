@@ -13,5 +13,9 @@ void main() {
     expect(uri.path, '/919876543210');
     expect(uri.queryParameters['text'], contains('Aman'));
     expect(uri.queryParameters['text'], contains('Tea & Coffee Set'));
+    final hindi = thankYouLink(item, hindi: true);
+    expect(hindi.path, uri.path);
+    expect(hindi.queryParameters['text'], contains('धन्यवाद'));
+    expect(hindi.queryParameters['text'], contains('Tea & Coffee Set'));
   });
 }

@@ -29,6 +29,18 @@ void main() {
     image.dispose();
   });
 
+  testWidgets('Hindi QR card renders a full-size PNG', (tester) async {
+    final bytes = await tester.runAsync(() => renderRegistryQrCard(
+      title: 'खुशियों का उत्सव', details: '5 दिस॰ 2026 • दिल्ली',
+      code: 'family-celebration', qrData: 'https://shagun.app/r/family-celebration', hindi: true,
+    ));
+    expect(bytes, isNotNull);
+    final image = await tester.runAsync(() => decode(bytes!));
+    expect(image!.width, 900);
+    expect(image.height, 1200);
+    image.dispose();
+  });
+
   test('saver passes PNG to the system and handles cancellation', () async {
     const channel = MethodChannel('shagun/qr_card');
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

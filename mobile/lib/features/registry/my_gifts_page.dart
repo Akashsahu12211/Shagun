@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -24,15 +25,15 @@ class MyGiftsPage extends ConsumerWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('My Gifts'),
+          title: Text(context.tr('My Gifts')),
           bottom: TabBar(
             labelColor: AppColors.plum,
             unselectedLabelColor: AppColors.muted,
             indicatorColor: AppColors.plum,
             labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 13.5),
             tabs: [
-              Tab(text: 'My picks (${gifts.valueOrNull?.length ?? 0})'),
-              Tab(text: 'Registries (${registries.valueOrNull?.length ?? 0})'),
+              Tab(text: '${context.tr('My picks')} (${gifts.valueOrNull?.length ?? 0})'),
+              Tab(text: '${context.tr('Registries')} (${registries.valueOrNull?.length ?? 0})'),
             ],
           ),
         ),
@@ -54,9 +55,9 @@ class MyGiftsPage extends ConsumerWidget {
         if (list.isEmpty) {
           return EmptyState(
             emoji: '🎀',
-            title: 'No gifts yet',
-            subtitle: 'Gifts you reserve or pledge for friends and family will show up here.',
-            actionLabel: 'Join a registry',
+            title: context.tr('No gifts yet'),
+            subtitle: context.tr('Gifts you reserve or pledge for friends and family will show up here.'),
+            actionLabel: context.tr('Join a registry'),
             onAction: () => context.push('/join'),
           );
         }
@@ -82,9 +83,9 @@ class MyGiftsPage extends ConsumerWidget {
         if (list.isEmpty) {
           return EmptyState(
             emoji: '🔑',
-            title: 'No registries yet',
-            subtitle: 'Registries you open with a code will be saved here, so you can come back anytime.',
-            actionLabel: 'Enter a code',
+            title: context.tr('No registries yet'),
+            subtitle: context.tr('Registries you open with a code will be saved here, so you can come back anytime.'),
+            actionLabel: context.tr('Enter a code'),
             onAction: () => context.push('/join'),
           );
         }
@@ -100,7 +101,7 @@ class MyGiftsPage extends ConsumerWidget {
                 return TextButton.icon(
                   onPressed: () => context.push('/join'),
                   icon: const Icon(Icons.add_rounded),
-                  label: const Text('Join another registry', style: TextStyle(fontWeight: FontWeight.w700)),
+                  label: Text(context.tr('Join another registry'), style: TextStyle(fontWeight: FontWeight.w700)),
                 );
               }
               final r = list[i];
@@ -132,15 +133,15 @@ class _MyGiftCard extends StatelessWidget {
               children: [
                 Text(item.giftTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.display(16)),
                 const SizedBox(height: 2),
-                Text('${item.eventTitle} • ${formatDate(item.eventDate)}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                Text('${item.eventTitle} • ${formatDate(item.eventDate, hindi: Localizations.localeOf(context).languageCode == 'hi')}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    StatusPill(pledged ? 'Pledged ${rupees(item.amountInr ?? 0)}' : 'Reserved', background: AppColors.successSoft, foreground: AppColors.success),
-                    Text(timeAgo(item.createdAt), style: GoogleFonts.poppins(fontSize: 11, color: AppColors.muted)),
+                    StatusPill(pledged ? '${context.tr('Pledged')} ${rupees(item.amountInr ?? 0)}' : context.tr('Reserved'), background: AppColors.successSoft, foreground: AppColors.success),
+                    Text(timeAgo(item.createdAt, hindi: Localizations.localeOf(context).languageCode == 'hi'), style: GoogleFonts.poppins(fontSize: 11, color: AppColors.muted)),
                   ],
                 ),
               ],

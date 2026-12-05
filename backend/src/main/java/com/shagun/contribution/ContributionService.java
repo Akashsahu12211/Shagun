@@ -79,7 +79,7 @@ public class ContributionService {
         String msg = message == null || message.isBlank() ? null : message.trim();
         contributions.save(new Contribution(gift, user, amountInr, msg));
         activity.record(event.getId(), user, ActivityType.CONTRIBUTED, gift.getTitle(), amountInr);
-        notifications.create(event.getHost().getId(), user.getId(), event.getId(), gift.getId(), user.displayName() + " pledged ₹" + amountInr + " for " + gift.getTitle());
+        notifications.create(event.getHost().getId(), user.getId(), event.getId(), gift.getId(), user.displayName() + " pledged ₹" + amountInr + " for " + gift.getTitle(), user.displayName() + " ने " + gift.getTitle() + " के लिए ₹" + amountInr + " का वादा किया");
         return assembler.one(gift, userId);
     }
 
@@ -108,7 +108,7 @@ public class ContributionService {
                 .orElseThrow(() -> ApiException.notFound("You have no active pledge for this gift"));
         c.setStatus(ContributionStatus.CANCELLED);
         activity.record(gift.getEvent().getId(), user, ActivityType.CONTRIBUTION_CANCELLED, gift.getTitle(), c.getAmountInr());
-        notifications.create(gift.getEvent().getHost().getId(), user.getId(), gift.getEvent().getId(), gift.getId(), user.displayName() + " withdrew their pledge for " + gift.getTitle());
+        notifications.create(gift.getEvent().getHost().getId(), user.getId(), gift.getEvent().getId(), gift.getId(), user.displayName() + " withdrew their pledge for " + gift.getTitle(), user.displayName() + " ने " + gift.getTitle() + " के लिए योगदान का वादा वापस लिया");
         return assembler.one(gift, userId);
     }
 }

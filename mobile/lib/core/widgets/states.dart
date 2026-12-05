@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:shagun/core/network/api_client.dart';
 import 'package:shagun/core/theme/app_colors.dart';
@@ -21,10 +22,10 @@ class ErrorState extends StatelessWidget {
           children: [
             Text(failure.isNetwork ? '📡' : '😕', style: const TextStyle(fontSize: 48)),
             const SizedBox(height: 12),
-            Text(failure.message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, height: 1.4)),
+            Text(context.tr(failure.message), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, height: 1.4)),
             if (onRetry != null) ...[
               const SizedBox(height: 18),
-              SizedBox(width: 160, child: PrimaryButton(label: 'Try again', onPressed: onRetry, height: 46)),
+              SizedBox(width: 160, child: PrimaryButton(label: context.tr('Try again'), onPressed: onRetry, height: 46)),
             ],
           ],
         ),

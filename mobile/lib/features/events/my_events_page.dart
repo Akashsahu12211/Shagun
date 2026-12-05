@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shagun/core/theme/app_colors.dart';
@@ -18,13 +19,13 @@ class MyEventsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final events = ref.watch(myEventsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('My Events')),
+      appBar: AppBar(title: Text(context.tr('My Events'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/create'),
         backgroundColor: AppColors.plum,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Create registry', style: TextStyle(fontWeight: FontWeight.w600)),
+        label: Text(context.tr('Create registry'), style: TextStyle(fontWeight: FontWeight.w600)),
       ),
       body: events.when(
         loading: () => const SkeletonList(),
@@ -33,9 +34,9 @@ class MyEventsPage extends ConsumerWidget {
           if (list.isEmpty) {
             return EmptyState(
               emoji: '🎁',
-              title: 'No registries yet',
-              subtitle: 'Create your first registry and share it with family and friends.',
-              actionLabel: 'Create registry',
+              title: context.tr('No registries yet'),
+              subtitle: context.tr('Create your first registry and share it with family and friends.'),
+              actionLabel: context.tr('Create registry'),
               onAction: () => context.push('/create'),
             );
           }
@@ -79,33 +80,33 @@ class _EventCard extends ConsumerWidget {
               children: [
                 Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.display(16.5)),
                 const SizedBox(height: 3),
-                Text('${formatDate(event.eventDate)} • ${event.city}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                Text('${formatDate(event.eventDate, hindi: Localizations.localeOf(context).languageCode == 'hi')} • ${event.city}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   event.isArchived
-                      ? const StatusPill('Closed', background: AppColors.warnSoft, foreground: AppColors.warn)
+                      ? StatusPill(context.tr('Closed'), background: AppColors.warnSoft, foreground: AppColors.warn)
                       : event.isDraft
-                      ? const StatusPill('Draft', background: AppColors.warnSoft, foreground: AppColors.warn)
-                      : const StatusPill('Live', background: AppColors.successSoft, foreground: AppColors.success),
-                  Text('${event.giftCount} gifts', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                      ? StatusPill(context.tr('Draft'), background: AppColors.warnSoft, foreground: AppColors.warn)
+                      : StatusPill(context.tr('Live'), background: AppColors.successSoft, foreground: AppColors.success),
+                  Text('${event.giftCount} ${context.tr('gifts')}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                 ]),
               ],
             ),
           ),
           PopupMenuButton<String>(
-              tooltip: 'Registry actions',
+              tooltip: context.tr('Registry actions'),
               onSelected: (action) async {
                 final deleting = action == 'delete';
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (context) => AlertDialog(
-                    title: Text(deleting ? 'Delete this registry?' : 'Close this registry?'),
+                    title: Text(deleting ? context.tr('Delete this registry?') : context.tr('Close this registry?')),
                     content: Text(deleting
-                        ? 'It will be removed from your list and closed to guests. Existing guest picks remain in their history. You cannot restore it from the app.'
-                        : 'Guests will no longer be able to reserve or contribute.'),
+                        ? context.tr('It will be removed from your list and closed to guests. Existing guest picks remain in their history. You cannot restore it from the app.')
+                        : context.tr('Guests will no longer be able to reserve or contribute.')),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                      TextButton(onPressed: () => Navigator.pop(context, true), child: Text(deleting ? 'Delete registry' : 'Close registry')),
+                      TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.tr('Cancel'))),
+                      TextButton(onPressed: () => Navigator.pop(context, true), child: Text(deleting ? context.tr('Delete registry') : context.tr('Close registry'))),
                     ],
                   ),
                 );
@@ -117,14 +118,14 @@ class _EventCard extends ConsumerWidget {
                     await ref.read(eventRepositoryProvider).archive(event.id);
                   }
                   ref.invalidate(myEventsProvider);
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(deleting ? 'Registry deleted' : 'Registry closed')));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(deleting ? context.tr('Registry deleted') : context.tr('Registry closed'))));
                 } catch (error) {
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiFailure.from(error).message)));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr(ApiFailure.from(error).message))));
                 }
               },
               itemBuilder: (_) => [
-                if (!event.isArchived) const PopupMenuItem(value: 'archive', child: Text('Close registry')),
-                const PopupMenuItem(value: 'delete', child: Text('Delete registry')),
+                if (!event.isArchived) PopupMenuItem(value: 'archive', child: Text(context.tr('Close registry'))),
+                PopupMenuItem(value: 'delete', child: Text(context.tr('Delete registry'))),
               ],
             ),
         ],

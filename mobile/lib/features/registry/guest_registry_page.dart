@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -56,10 +57,12 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
     _changed();
     final choice = await showSuccessSheet(
       context,
-      title: 'Gift reserved!',
-      message: '${g.title} is yours to bring. ${r.hostName.isEmpty ? 'The host' : r.hostName} can see your message.',
-      primaryLabel: 'Pick another gift',
-      secondaryLabel: 'View my picks',
+      title: context.tr('Gift reserved!'),
+      message: Localizations.localeOf(context).languageCode == 'hi'
+          ? '${g.title} आप लाएँगे। ${r.hostName.isEmpty ? context.tr('The host') : r.hostName} आपका संदेश देख सकते हैं।'
+          : '${g.title} is yours to bring. ${r.hostName.isEmpty ? 'The host' : r.hostName} can see your message.',
+      primaryLabel: context.tr('Pick another gift'),
+      secondaryLabel: context.tr('View my picks'),
     );
     if (choice == 'secondary' && mounted) {
       final fresh = await ref.read(registryProvider(widget.code).future);
@@ -103,12 +106,12 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Your picks here', style: AppTheme.display(22)),
+            Text(context.tr('Your picks here'), style: AppTheme.display(22)),
             const SizedBox(height: 4),
-            const Text('Tap a gift to change or cancel it', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+            Text(context.tr('Tap a gift to change or cancel it'), style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
             const SizedBox(height: 12),
             if (picks.isEmpty)
-              const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: Text('Nothing picked yet')))
+              Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(context.tr('Nothing picked yet'))))
             else
               Flexible(
                 child: ListView.separated(
@@ -117,7 +120,8 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (_, i) {
                     final g = picks[i];
-                    final (label, bg, fg) = giftStatusStyle(g);
+                    final (rawLabel, bg, fg) = giftStatusStyle(g);
+                    final label = context.giftStatus(rawLabel);
                     return AppCard(
                       onTap: () {
                         Navigator.pop(ctx);
@@ -149,9 +153,11 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
         title: const ShagunLogo(size: 22),
         actions: [
           IconButton(
-            tooltip: 'Share registry code',
+            tooltip: context.tr('Share registry code'),
             icon: const Icon(Icons.share_outlined),
-            onPressed: () => Share.share('Pick a gift from our registry on Shagun 🎁\nRegistry code: ${widget.code}'),
+            onPressed: () => Share.share(Localizations.localeOf(context).languageCode == 'hi'
+                ? 'Shagun पर हमारी रजिस्ट्री से उपहार चुनें 🎁\nरजिस्ट्री कोड: ${widget.code}'
+                : 'Pick a gift from our registry on Shagun 🎁\nRegistry code: ${widget.code}'),
           ),
         ],
       ),
@@ -173,11 +179,13 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
                   children: [
                     const Icon(Icons.shopping_bag_outlined, color: AppColors.plum),
                     const SizedBox(width: 10),
-                    Expanded(child: Text('$picks ${picks == 1 ? 'pick' : 'picks'} in this registry', style: const TextStyle(fontWeight: FontWeight.w700))),
+                    Expanded(child: Text(Localizations.localeOf(context).languageCode == 'hi'
+                        ? 'इस रजिस्ट्री में $picks चुने हुए उपहार'
+                        : '$picks ${picks == 1 ? 'pick' : 'picks'} in this registry', style: const TextStyle(fontWeight: FontWeight.w700))),
                     FilledButton(
                       onPressed: () => _showPicks(data!),
                       style: FilledButton.styleFrom(backgroundColor: AppColors.plum, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                      child: const Text('View'),
+                      child: Text(context.tr('View')),
                     ),
                   ],
                 ),
@@ -190,10 +198,10 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
     final visible = _visible(r.gifts);
     final mineCount = r.gifts.where((g) => g.reservedByMe || g.myPledgeInr != null).length;
     final chips = <(_Filter, String)>[
-      (_Filter.all, 'All (${r.gifts.length})'),
+      (_Filter.all, '${context.tr('All')} (${r.gifts.length})'),
       (_Filter.available, 'Available'),
       (_Filter.group, 'Group gifts'),
-      if (!r.host) (_Filter.mine, 'My picks ($mineCount)'),
+      if (!r.host) (_Filter.mine, '${context.tr('My picks')} ($mineCount)'),
     ];
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -206,7 +214,7 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
           onChanged: (v) => setState(() => _query = v.trim()),
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            hintText: 'Search gifts',
+            hintText: context.tr('Search gifts'),
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: _query.isEmpty
                 ? null
@@ -225,7 +233,7 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(c.$2),
+                    label: Text(context.tr(c.$2)),
                     selected: _filter == c.$1,
                     showCheckmark: false,
                     selectedColor: AppColors.plum,
@@ -237,18 +245,18 @@ class _GuestRegistryPageState extends ConsumerState<GuestRegistryPage> {
           ),
         ),
         const SizedBox(height: 16),
-        Text('Gift Wishlist', style: AppTheme.display(22)),
+        Text(context.tr('Gift Wishlist'), style: AppTheme.display(22)),
         const SizedBox(height: 12),
         if (r.gifts.isEmpty)
-          const Padding(padding: EdgeInsets.only(top: 30), child: EmptyState(emoji: '🎁', title: 'No gifts yet', subtitle: 'The host is still adding gifts.'))
+          Padding(padding: const EdgeInsets.only(top: 30), child: EmptyState(emoji: '🎁', title: context.tr('No gifts yet'), subtitle: context.tr('The host is still adding gifts.')))
         else if (visible.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 30),
             child: EmptyState(
               emoji: '🔍',
-              title: 'No gifts match',
-              subtitle: 'Try another search or filter.',
-              actionLabel: 'Show all gifts',
+              title: context.tr('No gifts match'),
+              subtitle: context.tr('Try another search or filter.'),
+              actionLabel: context.tr('Show all gifts'),
               onAction: () => setState(() {
                 _filter = _Filter.all;
                 _search.clear();
@@ -282,15 +290,15 @@ class _Hero extends StatelessWidget {
   const _Hero({required this.registry});
   final Registry registry;
 
-  String _countdown() {
+  String _countdown(BuildContext context) {
     final today = DateTime.now();
     final days = DateTime(registry.eventDate.year, registry.eventDate.month, registry.eventDate.day)
         .difference(DateTime(today.year, today.month, today.day))
         .inDays;
-    if (days == 0) return 'Today 🎉';
-    if (days == 1) return 'Tomorrow';
-    if (days > 1) return 'In $days days';
-    return 'Event was ${-days} days ago';
+    if (days == 0) return context.tr('Today 🎉');
+    if (days == 1) return context.tr('Tomorrow');
+    if (days > 1) return Localizations.localeOf(context).languageCode == 'hi' ? '$days दिन बाद' : 'In $days days';
+    return Localizations.localeOf(context).languageCode == 'hi' ? 'आयोजन ${-days} दिन पहले था' : 'Event was ${-days} days ago';
   }
 
   @override
@@ -320,9 +328,9 @@ class _Hero extends StatelessWidget {
                     Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.calendar_today_outlined, size: 13, color: AppColors.muted),
                       const SizedBox(width: 5),
-                      Flexible(child: Text('${formatDate(registry.eventDate)} • ${registry.city}', style: const TextStyle(fontSize: 12, color: AppColors.muted))),
+                      Flexible(child: Text('${formatDate(registry.eventDate, hindi: Localizations.localeOf(context).languageCode == 'hi')} • ${registry.city}', style: const TextStyle(fontSize: 12, color: AppColors.muted))),
                     ]),
-                    StatusPill(_countdown(), background: Colors.white, foreground: AppColors.plum),
+                    StatusPill(_countdown(context), background: Colors.white, foreground: AppColors.plum),
                   ],
                 ),
                 if (registry.message != null) ...[

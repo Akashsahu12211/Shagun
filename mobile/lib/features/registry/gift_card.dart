@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shagun/core/theme/app_colors.dart';
 import 'package:shagun/core/utils/format.dart';
@@ -45,7 +46,8 @@ class GiftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, bg, fg) = giftStatusStyle(gift);
+    final (rawLabel, bg, fg) = giftStatusStyle(gift);
+    final label = context.giftStatus(rawLabel);
     final canReserve = !isHost && gift.isAvailable && !gift.reservedByMe;
     final canContribute = !isHost && !gift.received && gift.status == 'FUNDING' && gift.myPledgeInr == null;
     Widget art = GiftArt(category: gift.category, emoji: gift.emoji, imageUrl: gift.imageUrl, size: 96, radius: 14);
@@ -72,11 +74,11 @@ class GiftCard extends StatelessWidget {
               const Spacer(),
               const SizedBox(height: 10),
               if (canReserve)
-                PrimaryButton(label: 'Reserve', height: 38, onPressed: onReserve)
+                PrimaryButton(label: context.tr('Reserve'), height: 38, onPressed: onReserve)
               else if (canContribute)
-                PrimaryButton(label: 'Contribute', height: 38, onPressed: onContribute)
+                PrimaryButton(label: context.tr('Contribute'), height: 38, onPressed: onContribute)
               else
-                SecondaryButton(label: 'View', height: 38, onPressed: onOpen),
+                SecondaryButton(label: context.tr('View'), height: 38, onPressed: onOpen),
             ],
           ),
         ),

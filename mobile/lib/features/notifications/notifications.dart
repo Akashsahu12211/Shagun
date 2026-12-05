@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shagun/core/network/providers.dart';
@@ -29,7 +30,7 @@ class NotificationsBell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final count = ref.watch(unreadNotificationsProvider).valueOrNull ?? 0;
     return IconButton(
-      tooltip: 'Notifications${count > 0 ? ', $count unread' : ''}',
+      tooltip: '${context.tr('Notifications')}${count > 0 ? ', $count ${context.tr('unread')}' : ''}',
       onPressed: () async {
         await context.push('/notifications');
         ref.invalidate(unreadNotificationsProvider);
@@ -57,7 +58,7 @@ class NotificationsPage extends ConsumerWidget {
           : giftId == null ? '/r/$code' : '/r/$code/gift/$giftId';
       context.push(path);
     } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open notification. Please try again.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('Could not open notification. Please try again.'))));
     }
   }
 
@@ -66,23 +67,23 @@ class NotificationsPage extends ConsumerWidget {
     final items = ref.watch(notificationsProvider);
     final page = ref.watch(notificationsPageProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications'), actions: [
+      appBar: AppBar(title: Text(context.tr('Notifications')), actions: [
         TextButton(onPressed: () async {
           try {
             await ref.read(apiClientProvider).dio.put('/me/notifications/read-all');
             ref.invalidate(notificationsProvider);
             ref.invalidate(unreadNotificationsProvider);
           } catch (_) {
-            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not update notifications. Please try again.')));
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('Could not update notifications. Please try again.'))));
           }
-        }, child: const Text('Mark all read')),
+        }, child: Text(context.tr('Mark all read'))),
       ]),
       bottomNavigationBar: items.maybeWhen(
         data: (list) => page == 0 && list.length < 50 ? null : SafeArea(
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            TextButton(onPressed: page > 0 ? () => ref.read(notificationsPageProvider.notifier).state-- : null, child: const Text('Previous')),
-            Text('Page ${page + 1}'),
-            TextButton(onPressed: list.length == 50 ? () => ref.read(notificationsPageProvider.notifier).state++ : null, child: const Text('Next')),
+            TextButton(onPressed: page > 0 ? () => ref.read(notificationsPageProvider.notifier).state-- : null, child: Text(context.tr('Previous'))),
+            Text('${context.tr('Page')} ${page + 1}'),
+            TextButton(onPressed: list.length == 50 ? () => ref.read(notificationsPageProvider.notifier).state++ : null, child: Text(context.tr('Next'))),
           ]),
         ),
         orElse: () => null,
@@ -97,12 +98,14 @@ class NotificationsPage extends ConsumerWidget {
             await ref.read(notificationsProvider.future);
           },
           child: list.isEmpty
-            ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [SizedBox(height: 150), Center(child: Text('No notifications yet.'))])
+            ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [const SizedBox(height: 150), Center(child: Text(context.tr('No notifications yet.')))])
             : ListView.builder(itemCount: list.length, itemBuilder: (context, index) {
                 final item = list[index];
                 return ListTile(
                   leading: Icon(item['read'] == true ? Icons.notifications_none : Icons.notifications_active_outlined, color: AppColors.plum),
-                  title: Text(item['message'] as String, style: TextStyle(fontWeight: item['read'] == true ? FontWeight.normal : FontWeight.w600)),
+                  title: Text(Localizations.localeOf(context).languageCode == 'hi'
+                    ? (item['messageHi'] as String? ?? item['message'] as String)
+                    : item['message'] as String, style: TextStyle(fontWeight: item['read'] == true ? FontWeight.normal : FontWeight.w600)),
                   onTap: () => _read(context, ref, item),
                 );
               }),

@@ -4,10 +4,21 @@ final _inr = NumberFormat.decimalPattern('en_IN');
 
 String rupees(num value) => '₹${_inr.format(value)}';
 
-String formatDate(DateTime d) => DateFormat('d MMM yyyy').format(d);
+String formatDate(DateTime d, {bool hindi = false}) {
+  if (!hindi) return DateFormat('d MMM yyyy').format(d);
+  const months = ['जन॰', 'फ़र॰', 'मार्च', 'अप्रै॰', 'मई', 'जून', 'जुल॰', 'अग॰', 'सित॰', 'अक्टू॰', 'नव॰', 'दिस॰'];
+  return '${d.day} ${months[d.month - 1]} ${d.year}';
+}
 
-String timeAgo(DateTime time) {
+String timeAgo(DateTime time, {bool hindi = false}) {
   final diff = DateTime.now().difference(time.toLocal());
+  if (hindi) {
+    if (diff.inMinutes < 1) return 'अभी';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} मिनट पहले';
+    if (diff.inHours < 24) return '${diff.inHours} घंटे पहले';
+    if (diff.inDays < 7) return '${diff.inDays} दिन पहले';
+    return formatDate(time.toLocal(), hindi: true);
+  }
   if (diff.inMinutes < 1) return 'just now';
   if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
   if (diff.inHours < 24) return '${diff.inHours}h ago';

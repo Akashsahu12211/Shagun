@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shagun/core/localization/language.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shagun/core/theme/app_colors.dart';
 import 'package:shagun/core/widgets/ui.dart';
@@ -32,21 +33,23 @@ class LegalPage extends StatelessWidget {
         'Backups, operational logs and freely written text may require separate handling. Ask us about the deployed service’s retention and deletion process.',
       ]),
     };
+    final hindi = Localizations.localeOf(context).languageCode == 'hi';
+    final translated = hindi ? _hindiDocuments[document]! : paragraphs;
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(context.tr(title))),
       body: ListView(padding: const EdgeInsets.all(20), children: [
-        for (final paragraph in paragraphs) ...[
+        for (final paragraph in translated) ...[
           Text(paragraph, style: const TextStyle(height: 1.5)),
           const SizedBox(height: 16),
         ],
-        const Text('Contact Shagun', style: TextStyle(fontWeight: FontWeight.w700)),
+        Text(context.tr('Contact Shagun'), style: TextStyle(fontWeight: FontWeight.w700)),
         TextButton.icon(
           onPressed: () async {
             final uri = Uri(scheme: 'mailto', path: 'akashsahu4252@gmail.com', queryParameters: {'subject': 'Shagun support'});
             try {
               if (await launchUrl(uri)) return;
             } catch (_) {}
-            if (context.mounted) showMessage(context, 'Email us at akashsahu4252@gmail.com');
+            if (context.mounted) showMessage(context, context.tr('Email us at akashsahu4252@gmail.com'));
           },
           icon: const Icon(Icons.mail_outline, color: AppColors.plum),
           label: const Text('akashsahu4252@gmail.com'),
@@ -55,3 +58,25 @@ class LegalPage extends StatelessWidget {
     );
   }
 }
+
+const Map<LegalDocument, List<String>> _hindiDocuments = {
+  LegalDocument.privacy: [
+    'Shagun आपका खाता बनाने और आपको रजिस्ट्रियों से जोड़ने के लिए आपका मोबाइल नंबर और नाम उपयोग करता है।',
+    'हम रजिस्ट्री का विवरण, उपहार, आरक्षण, योगदान के वादे, संदेश और आपके द्वारा चुनी गई तस्वीरें सहेजते हैं। मेज़बान अपनी रजिस्ट्री में सक्रिय चुनाव से जुड़ा नाम, मोबाइल नंबर और संदेश देख सकते हैं।',
+    'जिसके पास तस्वीर का लिंक है वह उसे खोल सकता है और उसकी प्रति कैश में रह सकती है। संवेदनशील तस्वीरें अपलोड न करें। बाहरी उत्पाद लिंक, शेयर करने वाले ऐप और उनके प्रदाताओं की अपनी गोपनीयता नीतियाँ हैं।',
+    'रजिस्ट्री का QR कोड स्कैन करने के लिए ऐप कैमरा उपयोग कर सकता है और तस्वीर चुनने पर फ़ोन का फोटो पिकर खोलता है।',
+    'Shagun योगदान के वादे दर्ज करता है, लेकिन भुगतान नहीं करता। सेवा चलाने और सुरक्षित रखने के लिए हम तकनीकी और सत्र से जुड़ी जानकारी भी उपयोग करते हैं।',
+    'आप Profile से खाता हटाने का अनुरोध कर सकते हैं। कुछ पुराने रिकॉर्ड को अपने आप सुरक्षित तरीके से पहचानना संभव नहीं है; मदद के लिए हमसे संपर्क करें। बैकअप, लॉग और दूसरों की कैश की हुई प्रतियाँ ऐप के डेटाबेस से अलग रह सकती हैं। संचालित सेवा की डेटा रखने की प्रक्रिया की जानकारी के लिए संपर्क करें।',
+  ],
+  LegalDocument.terms: [
+    'Shagun मेज़बानों को उपहार सूची साझा करने और मेहमानों को आरक्षण या योगदान के वादे दर्ज करने में मदद करता है। योगदान का वादा लोगों के बीच का समझौता है; Shagun पैसे स्थानांतरित नहीं करता।',
+    'केवल वही सामग्री और तस्वीरें साझा करें जिनका उपयोग करने की आपको अनुमति है। रजिस्ट्री कोड और तस्वीरों के लिंक सावधानी से साझा करें। उत्पाद सूची और बाहरी वेबसाइट उनके संबंधित मालिकों द्वारा उपलब्ध कराई जाती हैं।',
+    'मेज़बान रजिस्ट्री बंद कर सकता है। उपलब्धता, खरीदारी, डिलीवरी और पूर्ति संबंधित लोगों और सेवाओं पर निर्भर करती है। खाते में मदद के लिए हमसे संपर्क करें।',
+  ],
+  LegalDocument.deletion: [
+    'Profile में मेरा खाता हटाएँ चुनें और पुष्टि करें। आपके सत्र समाप्त कर दिए जाएँगे, रजिस्ट्रियाँ बंद होंगी और खाते की जानकारी तथा पहचान वाले संदेश हटाए जाएँगे।',
+    'दूसरे लोगों की रजिस्ट्रियों को सही बनाए रखने के लिए मौजूदा उपहार वादे आपके नाम या फ़ोन नंबर के बिना रखे जाते हैं। अपलोड की गई तस्वीरों के लिंक बंद कर दिए जाते हैं और फ़ाइलें हटाने की कतार में रखी जाती हैं। दूसरी सेवाओं के पास कैश की गई प्रतियाँ वापस नहीं ली जा सकतीं।',
+    'यदि पुराने रिकॉर्ड को सुरक्षित तरीके से अपने आप पहचानना संभव नहीं है, तो ऐप गलत सफलता दिखाने के बजाय आपको हमसे संपर्क करने को कहेगा। आप ऐप के बाहर से ईमेल करके भी खाता हटाने में मदद माँग सकते हैं। हमें खाते के स्वामित्व की पुष्टि करनी होगी।',
+    'बैकअप, संचालन लॉग और लोगों द्वारा स्वतंत्र रूप से लिखा गया पाठ अलग से संभालना पड़ सकता है। संचालित सेवा की डेटा रखने और हटाने की प्रक्रिया के बारे में हमसे पूछें।',
+  ],
+};

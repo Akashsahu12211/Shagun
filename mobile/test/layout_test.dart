@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shagun/core/theme/app_theme.dart';
 import 'package:shagun/core/widgets/ui.dart';
@@ -44,6 +45,29 @@ Future<void> _pump(WidgetTester tester, Size size, double textScale, Widget chil
 }
 
 void main() {
+  testWidgets('gift grid displays Hindi status and fits a small screen', (tester) async {
+    tester.view.physicalSize = const Size(640, 1280);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('hi'),
+      supportedLocales: const [Locale('en'), Locale('hi')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: AppTheme.light,
+      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(
+        textScaler: const TextScaler.linear(1.3)), child: child!),
+      home: Scaffold(body: SingleChildScrollView(child: AdaptiveTiles(minTileWidth: 150,
+        maxColumns: 2, children: [
+          GiftCard(gift: _gift(1), isHost: false, onOpen: () {}, onReserve: () {}, onContribute: () {}),
+          GiftCard(gift: _gift(2, status: 'RESERVED'), isHost: false, onOpen: () {}, onReserve: () {}, onContribute: () {}),
+        ]))),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('उपलब्ध'), findsOneWidget);
+    expect(find.text('आरक्षित'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   test('received gifts show received status and are not available', () {
     const gift = Gift(id: 99, title: 'Gift', category: 'HOME', priority: 'HIGH', priceInr: 500,
         quantity: 1, allowContributions: true, status: 'RESERVED', reservedCount: 1,
