@@ -160,6 +160,8 @@ CI run 47523186749 passed backend and both Flutter versions for 9f8ffa9. A follo
 
 CI 47523416070 passed backend and both Flutter versions for f2801b7. The catalog priority control now indicates it can be changed, has a larger touch target and an accessibility label; tests verify changing priority does not deselect the gift and that the control works with large text. All 69 Flutter tests passed locally and analysis passed with 50 informational notices. The newest change still needs GitHub CI and visual catalog verification. Full B7 remains open for the remaining all-screen and account-flow review.
 
+CI 47523825768 passed backend and both Flutter versions for 8792c7e. Additional 2x-text tests verify login and registry-code validation on a small screen; the full local Flutter suite passed 71 tests. Visual catalog verification and the other remaining B7 screen and account-flow checks are still open. Continue from this branch; do not mark Step 6 complete yet.
+
 ## B5 cleanup test refinement (5 December 2026)
 
 The cleanup integration test now models a reservation on one gift and group pledges on a separate gift, matching actual app rules. It confirms the unrelated user's messages and both gifts' commitment totals survive, unattributed historical rows are left untouched, and rollback restores every change. Feature CI 47498966425 passed for the preceding commit; the refined test passed locally along with 32 backend tests, five MySQL integration tests, 30 Flutter tests and three 168/168 E2E runs. CI for this documentation/test-only follow-up is pending. Actual account deletion and all previously documented gaps remain open; the scrubber has no API or UI.
