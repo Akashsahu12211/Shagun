@@ -52,9 +52,18 @@ class LanguageController extends Notifier<Locale> {
 }
 
 extension ShagunTranslation on BuildContext {
-  String tr(String english) => Localizations.localeOf(this).languageCode == 'hi'
-      ? (_hindi[english] ?? english)
-      : english;
+  String tr(String english) {
+    if (Localizations.localeOf(this).languageCode != 'hi') return english;
+    final minimum = RegExp(r'^Minimum contribution is ₹(\d+)$').firstMatch(english);
+    if (minimum != null) return 'न्यूनतम योगदान ₹${minimum[1]} है';
+    final remaining = RegExp(r'^Only ₹(\d+) is left to fund this gift$').firstMatch(english);
+    if (remaining != null) return 'इस उपहार के लिए केवल ₹${remaining[1]} बाकी हैं';
+    final reserved = RegExp(r'^Guests have already reserved (\d+) of this gift$').firstMatch(english);
+    if (reserved != null) return 'मेहमान इस उपहार के ${reserved[1]} पहले ही आरक्षित कर चुके हैं';
+    final pledged = RegExp(r"^Price can't be lower than the ₹(\d+) already pledged$").firstMatch(english);
+    if (pledged != null) return 'कीमत पहले से वादा किए गए ₹${pledged[1]} से कम नहीं हो सकती';
+    return _hindi[english] ?? english;
+  }
 
   String giftStatus(String value) {
     if (Localizations.localeOf(this).languageCode != 'hi') return value;
@@ -469,6 +478,31 @@ const Map<String, String> _hindi = {
   'Notification not found': 'सूचना नहीं मिली',
   'Photo must be 3 MB or smaller.': 'तस्वीर 3 MB या उससे छोटी होनी चाहिए।',
   'We cannot safely complete this automatically. Contact akashsahu4252@gmail.com for help.': 'इसे सुरक्षित रूप से अपने आप पूरा नहीं किया जा सकता। मदद के लिए akashsahu4252@gmail.com पर संपर्क करें।',
+  'Choose an occasion': 'अवसर चुनें',
+  'Event name is too long': 'आयोजन का नाम बहुत लंबा है',
+  'Event date is required': 'आयोजन की तारीख आवश्यक है',
+  "Event date can't be in the past": 'आयोजन की तारीख बीते समय की नहीं हो सकती',
+  'City name is too long': 'शहर का नाम बहुत लंबा है',
+  'Message must be within 200 characters': 'संदेश अधिकतम 200 अक्षरों का होना चाहिए',
+  'Message must be within 300 characters': 'संदेश अधिकतम 300 अक्षरों का होना चाहिए',
+  'Enter an amount': 'राशि दर्ज करें',
+  'Enter a valid amount': 'सही राशि दर्ज करें',
+  'Amount is too high': 'राशि बहुत अधिक है',
+  'Gift name is too long': 'उपहार का नाम बहुत लंबा है',
+  'Choose a category': 'श्रेणी चुनें',
+  'Choose a priority': 'प्राथमिकता चुनें',
+  'Price is required': 'कीमत आवश्यक है',
+  'Price must be at least ₹1': 'कीमत कम से कम ₹1 होनी चाहिए',
+  'Quantity must be at least 1': 'संख्या कम से कम 1 होनी चाहिए',
+  'Quantity can be at most 20': 'संख्या अधिकतम 20 हो सकती है',
+  'Product link must start with http:// or https://': 'उत्पाद का लिंक http:// या https:// से शुरू होना चाहिए',
+  'Note must be within 300 characters': 'नोट अधिकतम 300 अक्षरों का होना चाहिए',
+  'Select at least one gift': 'कम से कम एक उपहार चुनें',
+  'Name is required': 'नाम आवश्यक है',
+  'Name must be 2-60 characters': 'नाम 2 से 60 अक्षरों का होना चाहिए',
+  'Mobile number is required': 'मोबाइल नंबर आवश्यक है',
+  'OTP is required': 'OTP आवश्यक है',
+  'OTP must be 6 digits': 'OTP 6 अंकों का होना चाहिए',
   "Write a message for the host (optional)\ne.g. I'll bring this on the wedding day 🎁": 'मेज़बान के लिए संदेश लिखें (वैकल्पिक)\nजैसे: मैं शादी के दिन यह उपहार लाऊँगा 🎁',
   'No online payment. You will bring the gift yourself — Shagun only makes sure nobody else picks the same one. The host will see your name, mobile number and message.': 'ऑनलाइन भुगतान नहीं है। उपहार आपको खुद लाना होगा — Shagun केवल यह सुनिश्चित करता है कि कोई दूसरा वही उपहार न चुने। मेज़बान आपका नाम, मोबाइल नंबर और संदेश देखेंगे।',
 };

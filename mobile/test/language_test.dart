@@ -60,9 +60,13 @@ void main() {
         Text(context.tr('Profile')),
         Text(context.catalogTitle('Refrigerator')),
         Text(context.catalogTitle('Home')),
+        Text(context.tr('Minimum contribution is ₹100')),
+        Text(context.tr('Only ₹3000 is left to fund this gift')),
       ]))));
     expect(find.text('प्रोफ़ाइल'), findsOneWidget);
     expect(find.text('रेफ्रिजरेटर'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
+    expect(find.text('न्यूनतम योगदान ₹100 है'), findsOneWidget);
+    expect(find.text('इस उपहार के लिए केवल ₹3000 बाकी हैं'), findsOneWidget);
   });
 }
