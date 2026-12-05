@@ -120,9 +120,8 @@ class _ContributePageState extends ConsumerState<ContributePage> {
             child: LinearProgressIndicator(value: g.fundedPercent / 100, minHeight: 12, backgroundColor: AppColors.plumSoft, color: AppColors.plum),
           ),
           const SizedBox(height: 8),
-          Row(children: [
+          Wrap(spacing: 12, runSpacing: 4, alignment: WrapAlignment.spaceBetween, children: [
             Text('${rupees(g.pledgedInr)} / ${rupees(g.priceInr)}', style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
-            const Spacer(),
             Text('${g.fundedPercent}%', style: const TextStyle(fontWeight: FontWeight.w700)),
           ]),
           const SizedBox(height: 22),
