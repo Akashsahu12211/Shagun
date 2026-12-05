@@ -195,23 +195,27 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                       spacing: 10,
                       children: [
                         for (final o in occasions)
-                          GestureDetector(
-                            onTap: () => setState(() => _occasion = o.key),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: _occasion == o.key ? AppColors.plumSoft : Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: _occasion == o.key ? AppColors.plum : AppColors.border, width: _occasion == o.key ? 2 : 1),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(o.emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 30)),
-                                  const SizedBox(height: 6),
-                                  Text(context.tr(o.label), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                                ],
+                          Semantics(
+                            button: true,
+                            selected: _occasion == o.key,
+                            child: GestureDetector(
+                              onTap: () => setState(() => _occasion = o.key),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: _occasion == o.key ? AppColors.plumSoft : Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: _occasion == o.key ? AppColors.plum : AppColors.border, width: _occasion == o.key ? 2 : 1),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(o.emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 30)),
+                                    const SizedBox(height: 6),
+                                    Text(context.tr(o.label), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -223,7 +227,7 @@ class _CreateEventPageState extends ConsumerState<CreateEventPage> {
                       controller: _title,
                       textCapitalization: TextCapitalization.words,
                       maxLength: 150,
-                      decoration: InputDecoration(hintText: context.tr("Rahul & Priya's Wedding"), counterText: ''),
+                      decoration: InputDecoration(hintText: context.tr('Give your event a name'), counterText: ''),
                       validator: (v) => (v == null || v.trim().isEmpty) ? context.tr('Event name is required') : null,
                     ),
                     const SizedBox(height: 14),

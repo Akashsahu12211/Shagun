@@ -89,19 +89,28 @@ class SharePage extends ConsumerWidget {
                     const SizedBox(height: 10),
                     Text(context.tr('🎁 View Gift Registry'), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                     const SizedBox(height: 8),
-                    GestureDetector(
-                      onTap: () async {
-                        await Clipboard.setData(ClipboardData(text: s.code));
-                        if (context.mounted) showMessage(context, context.tr('Registry code copied'));
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Flexible(child: Text(s.code, overflow: TextOverflow.ellipsis, style: GoogleFonts.robotoMono(fontSize: 12.5, fontWeight: FontWeight.w700))),
-                          const SizedBox(width: 6),
-                          const Icon(Icons.copy_rounded, size: 14, color: AppColors.muted),
-                        ]),
+                    Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      clipBehavior: Clip.antiAlias,
+                      child: Semantics(
+                        button: true,
+                        label: '${context.tr('Copy registry code')}: ${s.code}',
+                        child: InkWell(
+                          onTap: () async {
+                            await Clipboard.setData(ClipboardData(text: s.code));
+                            if (context.mounted) showMessage(context, context.tr('Registry code copied'));
+                          },
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Flexible(child: Text(s.code, overflow: TextOverflow.ellipsis, style: GoogleFonts.robotoMono(fontSize: 12.5, fontWeight: FontWeight.w700))),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.copy_rounded, size: 16, color: AppColors.plum),
+                            ]),
+                          ),
+                        ),
                       ),
                     ),
                   ],

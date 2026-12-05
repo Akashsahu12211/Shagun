@@ -153,15 +153,18 @@ class _GiftDetailPageState extends ConsumerState<GiftDetailPage> {
         ),
         if (g.productUrl != null) ...[
           const SizedBox(height: 14),
-          GestureDetector(
-            onTap: () => launchUrl(Uri.parse(g.productUrl!), mode: LaunchMode.externalApplication),
-            child: Row(children: [
-              const Icon(Icons.storefront_outlined, size: 20, color: AppColors.plum),
-              const SizedBox(width: 8),
-              Flexible(child: Text('${context.tr('From')} ${g.storeName ?? context.tr('store')}', style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.plum))),
-              const SizedBox(width: 4),
-              const Icon(Icons.open_in_new_rounded, size: 16, color: AppColors.plum),
-            ]),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => launchUrl(Uri.parse(g.productUrl!), mode: LaunchMode.externalApplication),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 8)),
+              icon: const Icon(Icons.storefront_outlined, size: 20),
+              label: Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(child: Text('${context.tr('From')} ${g.storeName ?? context.tr('store')}', style: const TextStyle(fontWeight: FontWeight.w600))),
+                const SizedBox(width: 4),
+                const Icon(Icons.open_in_new_rounded, size: 16),
+              ]),
+            ),
           ),
         ],
         if (g.allowContributions && g.pledgedInr > 0) ...[

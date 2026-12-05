@@ -77,6 +77,21 @@ void main() {
       home: const SharePage(eventId: 1),
     )));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byIcon(Icons.copy_rounded), 150);
+    final copyButton = find.ancestor(of: find.text('family-party'), matching: find.byType(InkWell)).first;
+    await tester.ensureVisible(copyButton);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(copyButton).height, greaterThanOrEqualTo(48));
+    String? copied;
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.tap(copyButton);
+    await tester.pump();
+    expect(copied, 'family-party');
     await tester.scrollUntilVisible(find.text('Download QR card'), 200);
     expect(tester.takeException(), isNull);
   });
