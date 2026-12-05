@@ -59,6 +59,7 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pledged = item.kind == 'PLEDGED';
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,16 +72,21 @@ class _Row extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(item.guestName, style: const TextStyle(fontWeight: FontWeight.w700)),
                   if (item.guestMobile.isNotEmpty) Text(item.guestMobile, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                  if (largeText) Text(timeAgo(item.createdAt, hindi: Localizations.localeOf(context).languageCode == 'hi'), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                 ]),
               ),
-              Text(timeAgo(item.createdAt, hindi: Localizations.localeOf(context).languageCode == 'hi'), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+              if (!largeText) Text(timeAgo(item.createdAt, hindi: Localizations.localeOf(context).languageCode == 'hi'), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
             ],
           ),
           const SizedBox(height: 10),
-          Row(children: [
-            Expanded(child: Text(context.catalogTitle(item.giftTitle), style: AppTheme.display(15.5))),
-            StatusPill(pledged ? '${context.tr('Pledged')} ${rupees(item.amountInr ?? 0)}' : context.tr('Reserved'), background: pledged ? AppColors.plumSoft : AppColors.successSoft, foreground: pledged ? AppColors.plum : AppColors.success),
-          ]),
+          LayoutBuilder(builder: (context, constraints) {
+            final title = Text(context.catalogTitle(item.giftTitle), style: AppTheme.display(15.5));
+            final status = StatusPill(pledged ? '${context.tr('Pledged')} ${rupees(item.amountInr ?? 0)}' : context.tr('Reserved'), background: pledged ? AppColors.plumSoft : AppColors.successSoft, foreground: pledged ? AppColors.plum : AppColors.success);
+            if (largeText || constraints.maxWidth < 220) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, const SizedBox(height: 6), status]);
+            }
+            return Row(children: [Expanded(child: title), const SizedBox(width: 8), Flexible(child: status)]);
+          }),
           if (item.message != null) ...[
             const SizedBox(height: 10),
             Container(
