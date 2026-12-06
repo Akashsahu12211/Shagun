@@ -490,6 +490,7 @@ const Map<String, String> _hindi = {
   'This app is in private beta': 'यह ऐप अभी निजी परीक्षण में है',
   'Image processing is busy. Please try again.': 'तस्वीर संसाधित करने की सेवा व्यस्त है। कृपया दोबारा कोशिश करें।',
   'Daily image upload limit reached': 'आज तस्वीरें अपलोड करने की सीमा पूरी हो गई है',
+  'Use the uploaded image path': 'अपलोड की गई तस्वीर का पथ इस्तेमाल करें',
   'Image not found': 'तस्वीर नहीं मिली',
   'Notification not found': 'सूचना नहीं मिली',
   'Photo must be 3 MB or smaller.': 'तस्वीर 3 MB या उससे छोटी होनी चाहिए।',

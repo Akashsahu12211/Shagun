@@ -62,11 +62,13 @@ void main() {
         Text(context.catalogTitle('Home')),
         Text(context.tr('Minimum contribution is ₹100')),
         Text(context.tr('Only ₹3000 is left to fund this gift')),
+        Text(context.tr('Use the uploaded image path')),
       ]))));
     expect(find.text('प्रोफ़ाइल'), findsOneWidget);
     expect(find.text('रेफ्रिजरेटर'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('न्यूनतम योगदान ₹100 है'), findsOneWidget);
     expect(find.text('इस उपहार के लिए केवल ₹3000 बाकी हैं'), findsOneWidget);
+    expect(find.text('अपलोड की गई तस्वीर का पथ इस्तेमाल करें'), findsOneWidget);
   });
 }

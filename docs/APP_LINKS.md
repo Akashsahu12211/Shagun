@@ -2,6 +2,8 @@
 
 Shagun accepts old `shagun://r/<code>` links and configured HTTPS links at `/r/<code>`. The backend generates an HTTPS share link and encodes the same link in new QR cards; the registry code remains in the message as a fallback. These links are not public until you control the chosen HTTPS host and publish the landing page and Android association file. `shagun.app` is only the current default; ownership and availability have not been established.
 
+The public information pages are hosted separately at the GitHub Pages project site: [privacy policy](https://akashsahu12211.github.io/Shagun/privacy.html), [account deletion](https://akashsahu12211.github.io/Shagun/account-deletion.html), and [terms](https://akashsahu12211.github.io/Shagun/terms.html). The `gh-pages` branch contains only the public information pages; update it when these pages change. This project-subpath site does not provide the host-root Android association file needed for App Links and must not be used as `SHARE_BASE_URL`.
+
 ## Configure a host you control
 
 1. Choose an HTTPS host. For free GitHub Pages hosting, a user site lives at `https://<username>.github.io`; it is a different hostname from a custom domain. Enable Pages for the source branch of the `<username>.github.io` repository. Copy the contents of `docs/site/`, including hidden `.nojekyll` and `.well-known`, to the **root** of that site and publish it. `404.html` handles direct `/r/<code>` requests on GitHub Pages. Do not put the site in a project subpath: Android App Links and `/.well-known/assetlinks.json` need the host root.
