@@ -34,6 +34,9 @@ void main() {
           home: page == 'registry' ? const GuestRegistryPage(code: 'test') : const GiftDetailPage(code: 'test', giftId: 1),
         )));
         await tester.pumpAndSettle();
+        if (page == 'registry') {
+          expect(tester.getSize(find.text('Special celebration')).width, greaterThan(220));
+        }
         await tester.drag(find.byType(ListView).first, const Offset(0, -600));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

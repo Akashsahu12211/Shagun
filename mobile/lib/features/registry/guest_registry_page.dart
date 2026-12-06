@@ -309,17 +309,25 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFE3C8), Color(0xFFFCD9CF)]),
       ),
-      child: Row(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (largeText) ...[
+          GiftArt(category: 'OTHER', emoji: occasionOf(registry.occasion).emoji, imageUrl: registry.coverUrl, size: 56, radius: 28),
+          const SizedBox(height: 12),
+        ],
+        Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GiftArt(category: 'OTHER', emoji: occasionOf(registry.occasion).emoji, imageUrl: registry.coverUrl, size: 72, radius: 36),
-          const SizedBox(width: 14),
+          if (!largeText) ...[
+            GiftArt(category: 'OTHER', emoji: occasionOf(registry.occasion).emoji, imageUrl: registry.coverUrl, size: 72, radius: 36),
+            const SizedBox(width: 14),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,7 +355,8 @@ class _Hero extends StatelessWidget {
             ),
           ),
         ],
-      ),
+        ),
+      ]),
     );
   }
 }
