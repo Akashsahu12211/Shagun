@@ -23,6 +23,34 @@ final notificationsProvider = FutureProvider.autoDispose<List<Map<String, dynami
   return (response.data as List).map((item) => Map<String, dynamic>.from(item as Map)).toList();
 });
 
+/// Translate only unambiguous, intact messages created by older app versions.
+/// Names and gift titles remain exactly as stored; unknown formats stay unchanged.
+String legacyHindiNotification(String message) {
+  if (message.length >= 300) return message;
+  final translations = <String>[];
+  void twoParts(String marker, String Function(String, String) translate) {
+    final first = message.indexOf(marker);
+    if (first <= 0 || first != message.lastIndexOf(marker)) return;
+    final left = message.substring(0, first);
+    final right = message.substring(first + marker.length);
+    if (right.isNotEmpty) translations.add(translate(left, right));
+  }
+  twoParts(' reserved ', (actor, gift) => '$actor ने $gift आरक्षित किया');
+  twoParts(' cancelled their reservation of ', (actor, gift) => '$actor ने $gift का आरक्षण रद्द किया');
+  twoParts(' withdrew their pledge for ', (actor, gift) => '$actor ने $gift के लिए योगदान का वादा वापस लिया');
+  final pledge = RegExp(r'^(.+?) pledged ₹([0-9]+) for (.+)$').firstMatch(message);
+  if (pledge != null && ' pledged ₹'.allMatches(message).length == 1 &&
+      ' for '.allMatches(message).length == 1) {
+    translations.add('${pledge[1]} ने ${pledge[3]} के लिए ₹${pledge[2]} का वादा किया');
+  }
+  for (final action in const {'The host updated ': 'अपडेट किया', 'The host closed ': 'बंद किया'}.entries) {
+    if (message.startsWith(action.key) && message.length > action.key.length) {
+      translations.add('मेज़बान ने ${message.substring(action.key.length)} ${action.value}');
+    }
+  }
+  return translations.length == 1 ? translations.single : message;
+}
+
 class NotificationsBell extends ConsumerWidget {
   const NotificationsBell({super.key});
 
@@ -111,7 +139,7 @@ class NotificationsPage extends ConsumerWidget {
                 return ListTile(
                   leading: Icon(item['read'] == true ? Icons.notifications_none : Icons.notifications_active_outlined, color: AppColors.plum),
                   title: Text(Localizations.localeOf(context).languageCode == 'hi'
-                    ? (item['messageHi'] as String? ?? item['message'] as String)
+                    ? (item['messageHi'] as String? ?? legacyHindiNotification(item['message'] as String))
                     : item['message'] as String, style: TextStyle(fontWeight: item['read'] == true ? FontWeight.normal : FontWeight.w600)),
                   onTap: () => _read(context, ref, item),
                 );
