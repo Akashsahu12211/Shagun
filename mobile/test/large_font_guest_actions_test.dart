@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +35,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Confirm reservation'), 180, scrollable: find.byType(Scrollable).last);
     expect(find.text('Confirm reservation'), findsOneWidget);
+    expect(tester.renderObject<RenderParagraph>(find.text('Confirm reservation')).didExceedMaxLines, isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -52,12 +54,14 @@ void main() {
     expect(loads, greaterThanOrEqualTo(2));
     await tester.scrollUntilVisible(find.text('Confirm pledge of ₹1,000'), 180, scrollable: find.byType(Scrollable).first);
     expect(find.text('Confirm pledge of ₹1,000'), findsOneWidget);
+    expect(tester.renderObject<RenderParagraph>(find.text('Confirm pledge of ₹1,000')).didExceedMaxLines, isFalse);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Hindi contribution form remains usable at large text', (tester) async {
     await setup(tester, const ContributePage(code: 'test', giftId: 1), locale: const Locale('hi'));
     await tester.scrollUntilVisible(find.text('योगदान का वादा पक्का करें'), 180, scrollable: find.byType(Scrollable).first);
+    expect(tester.renderObject<RenderParagraph>(find.text('योगदान का वादा पक्का करें')).didExceedMaxLines, isFalse);
     expect(tester.takeException(), isNull);
   });
 }

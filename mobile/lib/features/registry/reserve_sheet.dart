@@ -56,6 +56,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
   @override
   Widget build(BuildContext context) {
     final g = widget.gift;
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -96,7 +97,8 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            PrimaryButton(label: context.tr('Confirm reservation'), loading: _loading, onPressed: _reserve),
+            PrimaryButton(label: context.tr('Confirm reservation'), loading: _loading, onPressed: _reserve,
+                height: largeText ? 120 : 52, wrap: largeText),
           ],
         ),
       ),

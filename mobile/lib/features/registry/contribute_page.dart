@@ -98,6 +98,7 @@ class _ContributePageState extends ConsumerState<ContributePage> {
 
   Widget _content(Gift g) {
     final remaining = g.remainingInr;
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4;
     if (!g.allowContributions || g.status == 'RESERVED') {
       return EmptyState(emoji: '🙈', title: context.tr("Can't contribute"), subtitle: context.tr('Group gifting is not available for this gift.'));
     }
@@ -181,6 +182,8 @@ class _ContributePageState extends ConsumerState<ContributePage> {
           const SizedBox(height: 6),
           PrimaryButton(
             label: _amount == null ? context.tr('Confirm pledge') : '${context.tr('Confirm pledge of')} ${rupees(_amount!)}',
+            height: largeText ? 120 : 52,
+            wrap: largeText,
             loading: _loading,
             onPressed: () => _confirm(g),
           ),
