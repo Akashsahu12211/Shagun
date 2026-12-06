@@ -128,6 +128,7 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
   Widget build(BuildContext context) {
     final gifts = ref.watch(eventGiftsProvider(widget.eventId));
     final count = gifts.valueOrNull?.length ?? 0;
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4;
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -139,6 +140,8 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
               children: [
                 const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 10), child: StepHeader(current: 2)),
                 TabBar(
+                  isScrollable: largeText,
+                  tabAlignment: largeText ? TabAlignment.start : TabAlignment.fill,
                   labelColor: AppColors.plum,
                   unselectedLabelColor: AppColors.muted,
                   indicatorColor: AppColors.plum,
@@ -154,7 +157,17 @@ class _RegistryBuilderPageState extends ConsumerState<RegistryBuilderPage> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
             decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.border))),
-            child: Row(
+            child: largeText ? Column(mainAxisSize: MainAxisSize.min, children: [
+              SecondaryButton(label: context.tr('Save Draft'), height: 92, wrap: true, onPressed: _busy ? null : _saveDraft),
+              const SizedBox(height: 8),
+              PrimaryButton(
+                label: _picks.isEmpty ? '${context.tr('Continue')} →' : '${context.tr('Continue')} (${_picks.length}) →',
+                height: 92,
+                wrap: true,
+                loading: _busy,
+                onPressed: _continue,
+              ),
+            ]) : Row(
               children: [
                 Expanded(child: SecondaryButton(label: context.tr('Save Draft'), onPressed: _busy ? null : _saveDraft)),
                 const SizedBox(width: 12),

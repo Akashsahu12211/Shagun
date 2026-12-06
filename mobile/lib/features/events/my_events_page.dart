@@ -18,9 +18,17 @@ class MyEventsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final events = ref.watch(myEventsProvider);
+    final hasEvents = events.valueOrNull?.isNotEmpty ?? false;
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4;
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('My Events'))),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: !hasEvents ? null : largeText ? FloatingActionButton(
+        onPressed: () => context.push('/create'),
+        backgroundColor: AppColors.plum,
+        foregroundColor: Colors.white,
+        tooltip: context.tr('Create registry'),
+        child: const Icon(Icons.add_rounded),
+      ) : FloatingActionButton.extended(
         onPressed: () => context.push('/create'),
         backgroundColor: AppColors.plum,
         foregroundColor: Colors.white,
@@ -64,25 +72,29 @@ class _EventCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final o = occasionOf(event.occasion);
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4;
     return AppCard(
       onTap: () => context.push(event.isDraft ? '/events/${event.id}/builder' : '/events/${event.id}/dashboard'),
       child: Row(
         children: [
-          Container(
+          if (!largeText) Container(
             width: 56,
             height: 56,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: AppColors.peach, borderRadius: BorderRadius.circular(16)),
             child: Text(o.emoji, style: const TextStyle(fontSize: 28)),
           ),
-          const SizedBox(width: 14),
+          if (!largeText) const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.display(16.5)),
+                Text(event.title, maxLines: largeText ? null : 1,
+                    overflow: largeText ? TextOverflow.visible : TextOverflow.ellipsis, style: AppTheme.display(16.5)),
                 const SizedBox(height: 3),
-                Text('${formatDate(event.eventDate, hindi: Localizations.localeOf(context).languageCode == 'hi')} • ${event.city}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                Text('${formatDate(event.eventDate, hindi: Localizations.localeOf(context).languageCode == 'hi')} • ${event.city}',
+                    maxLines: largeText ? null : 2, overflow: largeText ? TextOverflow.visible : TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   event.isArchived

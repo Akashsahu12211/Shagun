@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,32 @@ import 'package:shagun/features/gifts/gift_repository.dart';
 import 'package:shagun/features/gifts/registry_builder_page.dart';
 
 void main() {
+  for (final locale in const [Locale('en'), Locale('hi')]) {
+    testWidgets('catalog actions remain readable at 2x text in ${locale.languageCode}', (tester) async {
+      GoogleFonts.config.allowRuntimeFetching = false;
+      tester.view.physicalSize = const Size(640, 1136);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(ProviderScope(overrides: [
+        eventGiftsProvider(1).overrideWith((ref) async => []),
+        catalogProvider.overrideWith((ref) async => []),
+      ], child: MaterialApp(locale: locale, supportedLocales: const [Locale('en'), Locale('hi')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(
+          textScaler: const TextScaler.linear(2)), child: child!),
+        home: const RegistryBuilderPage(eventId: 1),
+      )));
+      await tester.pumpAndSettle();
+      for (final label in locale.languageCode == 'hi' ? ['ड्राफ़्ट सहेजें', 'आगे बढ़ें →'] : ['Save Draft', 'Continue →']) {
+        final text = find.text(label);
+        expect(text, findsOneWidget);
+        final paragraph = tester.renderObject<RenderParagraph>(text);
+        expect(paragraph.didExceedMaxLines, isFalse, reason: '$label: ${paragraph.size}');
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets('refreshing the catalog keeps the selected gift', (tester) async {
     GoogleFonts.config.allowRuntimeFetching = false;
     var loads = 0;

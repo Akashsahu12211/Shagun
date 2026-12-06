@@ -36,6 +36,7 @@ class PrimaryButton extends StatelessWidget {
     this.icon,
     this.color,
     this.height = 52,
+    this.wrap = false,
   });
 
   final String label;
@@ -44,6 +45,7 @@ class PrimaryButton extends StatelessWidget {
   final IconData? icon;
   final Color? color;
   final double height;
+  final bool wrap;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +73,8 @@ class PrimaryButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
-                  Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+                  Flexible(child: Text(label, textAlign: TextAlign.center,
+                      overflow: wrap ? TextOverflow.clip : TextOverflow.ellipsis, softWrap: wrap)),
                 ],
               ),
       ),
@@ -80,12 +83,13 @@ class PrimaryButton extends StatelessWidget {
 }
 
 class SecondaryButton extends StatelessWidget {
-  const SecondaryButton({super.key, required this.label, required this.onPressed, this.icon, this.height = 52, this.danger = false});
+  const SecondaryButton({super.key, required this.label, required this.onPressed, this.icon, this.height = 52, this.danger = false, this.wrap = false});
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
   final double height;
   final bool danger;
+  final bool wrap;
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +111,8 @@ class SecondaryButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[Icon(icon, size: 19), const SizedBox(width: 8)],
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+            Flexible(child: Text(label, textAlign: TextAlign.center,
+                overflow: wrap ? TextOverflow.clip : TextOverflow.ellipsis, softWrap: wrap)),
           ],
         ),
       ),

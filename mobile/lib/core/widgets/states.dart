@@ -14,6 +14,7 @@ class ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final failure = ApiFailure.from(error);
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4;
     return Center(
       child: SingleChildScrollView(
         child: Padding(
@@ -26,7 +27,9 @@ class ErrorState extends StatelessWidget {
               Text(context.tr(failure.message), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, height: 1.4)),
               if (onRetry != null) ...[
                 const SizedBox(height: 18),
-                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 200), child: PrimaryButton(label: context.tr('Try again'), onPressed: onRetry, height: 48)),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 200), child: PrimaryButton(
+                  label: context.tr('Try again'), onPressed: onRetry,
+                  height: largeText ? 92 : 48, wrap: largeText)),
               ],
             ],
           ),
@@ -47,6 +50,7 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4;
     final content = Center(
       child: SingleChildScrollView(
         child: Padding(
@@ -63,7 +67,9 @@ class EmptyState extends StatelessWidget {
               ],
               if (actionLabel != null) ...[
                 const SizedBox(height: 18),
-                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 220), child: PrimaryButton(label: actionLabel!, onPressed: onAction, height: 48)),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 220), child: PrimaryButton(
+                  label: actionLabel!, onPressed: onAction,
+                  height: largeText ? 92 : 48, wrap: largeText)),
               ],
             ],
           ),
